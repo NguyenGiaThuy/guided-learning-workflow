@@ -6,7 +6,7 @@ You build the game in phases. In each phase the AI does the surrounding work, an
 
 The plugin does not rely on the AI following written rules. A script keeps the state in files of your game, and hooks check your commands and refuse edits. So it works the same way every time, and no step depends on one chat.
 
-Version 0.2.0. See [CHANGELOG.md](CHANGELOG.md) and [the design](docs/design.md).
+Version 0.3.0. See [CHANGELOG.md](CHANGELOG.md) and [the design](docs/design.md).
 
 ## Commands
 

@@ -96,7 +96,8 @@ class ListTests(unittest.TestCase):
         self.assertEqual({c.name for c in cases.CASES if not c.extra}, {
             "status line", "status line in /summarize-phase",
             "status line in /summarize-phase, in a rehearsal", "status inserted", "start blocked",
-            "start blocked, other words", "finish without tuning", "build blocked before approval",
+            "start blocked, other words", "start without a number", "finish without a number",
+            "finish without tuning", "build blocked before approval",
             "hand-over with a missing TODO", "finish too early", "finish", "closing text", "edit of a locked script",
             "edit of a locked script in a subagent", "code before approval", "change through the shell noticed",
             "config.json edit refused", "AI starting a command refused"})
