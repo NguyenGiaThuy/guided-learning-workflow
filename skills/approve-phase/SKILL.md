@@ -1,7 +1,7 @@
 ---
 name: approve-phase
 description: "Step 2: you ACCEPT the plan of phase N and lock its targets. Writes no code."
-argument-hint: "<N> [change: reason]"
+argument-hint: "[N] [change: reason]"
 disable-model-invocation: true
 ---
 

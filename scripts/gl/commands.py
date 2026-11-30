@@ -516,15 +516,34 @@ def _finish(project, n, rest):
 
 _COMMANDS = {"start-phase": _start, "approve-phase": _approve, "build-phase": _build,
              "summarize-phase": _summarize, "finish-phase": _finish}
-_LATEST = ("build-phase", "summarize-phase")   # [N]: without a number, the latest phase
+_KEYWORDS = {"start-phase": "skip", "approve-phase": "change"}   # what may follow a missing number
+
+
+def resolve(project, name, argument):
+    """(phase number, rest) of an argument; `name` has "-phase". Without a number, the latest phase
+    (for start-phase: the one being planned, or the next). The number is None if the text is neither a
+    number nor the keyword of the command, or if there is no phase (never for start-phase)."""
+    n, rest = split_argument(argument)
+    if n is not None:
+        return n, rest
+    word = _KEYWORDS.get(name)
+    if rest and not (word and re.match(word + r"(?![a-z])", rest, re.I)):
+        return None, rest
+    last = latest(project)
+    if name != "start-phase":
+        return last, rest
+    if last is None:
+        return 1, rest
+    if word and rest:   # skip: the latest phase is the one to leave
+        return last + 1, rest
+    planning = store.read(project.state_path(last)).get("status") == "planning"
+    return (last if planning else last + 1), rest
 
 
 def _run(project, name, argument):
-    n, rest = split_argument(argument)
-    if n is None and not rest and name in _LATEST:
-        n = latest(project)
-        if n is None:
-            raise _refuse([texts.NO_PHASE_YET], texts.next_line("start-phase", 1))
+    n, rest = resolve(project, name, argument)
+    if n is None and not rest and latest(project) is None:
+        raise _refuse([texts.NO_PHASE_YET], texts.next_line("start-phase", 1))
     if n is None or n < 1:
         raise _refuse([texts.bad_number(argument.strip(), name)], suggestion(project))
     if name != "summarize-phase":   # it shows the wrong branch itself

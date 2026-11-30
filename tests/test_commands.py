@@ -173,7 +173,7 @@ class StartTests(Base):
 
     def test_bad_arguments(self):
         self.make({1: {"state": {"status": "skipped"}}})
-        for argument in ("", "abc", "0", "-1", "2.5", "2 hello", "phase-x", "2x"):
+        for argument in ("abc", "0", "-1", "2.5", "2 hello", "phase-x", "2x"):
             self.refused("start", argument)
 
     def test_rehearsal_works_on_the_fake_project(self):
@@ -794,6 +794,16 @@ class ApproveTests(Base):
         self.assertEqual(self.snapshot(), before)
         self.refused("approve", "2 change: nothing")
 
+    def test_change_without_a_number_is_the_latest_phase(self):
+        self.planning()
+        self.accepted("approve", "2")
+        self.assertEqual(self.refused("approve", "change: nothing"), self.refused("approve", "2 change: nothing"))
+
+    def test_no_number_is_the_latest_phase(self):
+        self.planning()
+        self.accepted("approve", "")
+        self.assertEqual(self.data()["status"], "build")
+
     def test_done_skipped_and_not_started(self):
         for status in ("done", "skipped"):
             self.planning(stored={"status": status})
@@ -1104,8 +1114,40 @@ class HandOverTests(Base):
         self.assertEqual(sorted(o.ok for o in outs), [False] * 4 + [True])
 
 
+class OptionalNumberTests(Base):
+    def test_start_without_a_number(self):
+        self.make()
+        self.accepted("start", "")   # no phase yet: phase 1
+        self.assertEqual(self.data(1)["status"], "planning")
+        self.assertIn(texts.next_line("approve-phase", 1), self.accepted("start", ""))   # resumes planning of 1
+
+    def test_start_without_a_number_after_a_done_phase(self):
+        self.make({1: {"state": {"status": "done"}, "plan": full_plan(1), "md": FULL_MD}})
+        self.accepted("start", "")
+        self.assertEqual(self.data(2)["status"], "planning")
+
+    def test_start_without_a_number_while_the_latest_is_open(self):
+        self.make({1: {"state": {"status": "build", "branch": "stage-2"}}})
+        self.assertIn(texts.previous_open(2), self.refused("start", ""))
+
+    def test_skip_without_a_number_skips_the_latest(self):
+        self.make({1: {"state": {"status": "planning"}}})
+        self.accepted("start", "skip: trying it out")
+        self.assertEqual((self.data(1)["status"], self.data(2)["status"]), ("skipped", "planning"))
+
+    def test_other_text_without_a_number_is_refused(self):
+        self.make({1: {"state": {"status": "planning"}}})
+        for name in ("start", "approve", "finish"):
+            self.assertIn(texts.bad_number("hello", name + "-phase"), self.refused(name, "hello"))
+
+    def test_no_phase_yet(self):
+        self.make()
+        for name in ("approve", "finish"):
+            self.assertIn(texts.NO_PHASE_YET, self.refused(name, ""))
+
+
 class FinishTests(Base):
-    CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")}, **TEST_CODE)
+    CODE =dict({"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")}, **TEST_CODE)
     PASSED = {t: "passed" for s in full_plan()["scripts"] for t in s["tests"]}
     LOG = [{"kind": "measure", "target": "wins", "value": 50}, {"kind": "rating", "concept": "ai", "rating": "with help"}]
 
@@ -1129,6 +1171,11 @@ class FinishTests(Base):
     def md(self, old, new=""):
         self.assertIn(old, FULL_MD)
         return FULL_MD.replace(old, new)
+
+    def test_no_number_is_the_latest_phase(self):
+        self.ready()
+        self.accepted("finish", "")
+        self.assertEqual(self.data()["status"], "done")
 
     def test_all_good_writes_done_and_closing(self):
         self.merged = False

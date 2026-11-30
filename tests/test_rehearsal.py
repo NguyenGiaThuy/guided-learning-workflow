@@ -684,6 +684,12 @@ class SimulationTests(Base):
         skill = (ROOT / "skills" / "start-phase" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("Planning would start here", skill)
 
+    def test_rehearsal_ticks_start_early_without_a_number(self):
+        out = rehearsal.run(self.found(), "start-phase", "")
+        self.assertFalse(out.ok, out.text)
+        self.assertIn("not finished", out.text)
+        self.assertIn("start-early", self.ticks())
+
     def test_the_text_names_the_folder_and_the_simulation(self):
         text = self.prompt("/summarize-phase 2")[1]
         self.assertTrue(text.startswith("REHEARSAL run 1"))

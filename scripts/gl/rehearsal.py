@@ -482,6 +482,9 @@ def rules(project):
 def run(project, name, argument="", watch=True, session=None, above=None):
     """commands.run. In a rehearsal its text says so, and what the script sees is ticked (watch).
     `above`: a line for the owner, put right after the rules for the AI and above all the rest."""
+    n, rest = commands.resolve(project.active, name if name in commands._COMMANDS else name + "-phase", argument or "")
+    if n is not None:
+        argument = ("%d %s" % (n, rest)).strip()   # the command and its checks see the same number
     out = commands.run(project, name, argument)
     if not project.rehearsal:
         return out._replace(text=above + "\n" + out.text) if above else out

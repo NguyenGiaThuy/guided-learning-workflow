@@ -1,7 +1,7 @@
 ---
 name: start-phase
 description: "Step 1: begin PLANNING phase N with the AI. Checks that the phase before it is finished. Writes no code."
-argument-hint: "<N> [skip: reason]"
+argument-hint: "[N] [skip: reason]"
 disable-model-invocation: true
 ---
 

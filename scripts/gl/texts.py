@@ -72,16 +72,16 @@ def result_unreadable(file, detail):
 COMMANDS = {
     "setup-learning": ("step 0: once per project", "",
                        "Step 0, once per project: set up guided learning in this project."),
-    "start-phase": ("step 1: plan with the AI", "<N> [skip: reason]",
+    "start-phase": ("step 1: plan with the AI", "[N] [skip: reason]",
                     "Step 1: begin PLANNING phase N with the AI. Checks that the phase before it is "
                     "finished. Writes no code."),
-    "approve-phase": ("step 2: accept the plan", "<N> [change: reason]",
+    "approve-phase": ("step 2: accept the plan", "[N] [change: reason]",
                       "Step 2: you ACCEPT the plan of phase N and lock its targets. Writes no code."),
     "build-phase": ("step 3: the AI builds", "[N]",
                     "Step 3: the AI WRITES the boilerplate (TODO shells, tests, the rest), or resumes it."),
     "summarize-phase": ("step 4: your turn", "[N]",
                         "Step 4: YOUR TURN. Shows your progress and resumes your coding, tuning and wrap-up."),
-    "finish-phase": ("step 5: close the phase", "<N>",
+    "finish-phase": ("step 5: close the phase", "[N]",
                      "Step 5: CLOSE phase N. Checks that everything is done."),
 }
 

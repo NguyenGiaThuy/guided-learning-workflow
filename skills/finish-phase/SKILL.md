@@ -1,7 +1,7 @@
 ---
 name: finish-phase
 description: "Step 5: CLOSE phase N. Checks that everything is done."
-argument-hint: "<N>"
+argument-hint: "[N]"
 disable-model-invocation: true
 ---
 

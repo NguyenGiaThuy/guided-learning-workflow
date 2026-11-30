@@ -86,11 +86,11 @@ Every command has a description and an argument hint, shown in the `/` menu. The
 | Command | Hint | Description |
 |---|---|---|
 | `/setup-learning` | | Step 0, once per project: set up guided learning in this project. |
-| `/start-phase` | `<N> [skip: reason]` | Step 1: begin PLANNING phase N with the AI. Checks that the phase before it is finished. Writes no code. |
-| `/approve-phase` | `<N> [change: reason]` | Step 2: you ACCEPT the plan of phase N and lock its targets. Writes no code. |
+| `/start-phase` | `[N] [skip: reason]` | Step 1: begin PLANNING phase N with the AI. Checks that the phase before it is finished. Writes no code. |
+| `/approve-phase` | `[N] [change: reason]` | Step 2: you ACCEPT the plan of phase N and lock its targets. Writes no code. |
 | `/build-phase` | `[N]` | Step 3: the AI WRITES the boilerplate (TODO shells, tests, the rest), or resumes it. |
 | `/summarize-phase` | `[N]` | Step 4: YOUR TURN. Shows your progress and resumes your coding, tuning and wrap-up. |
-| `/finish-phase` | `<N>` | Step 5: CLOSE phase N. Checks that everything is done. |
+| `/finish-phase` | `[N]` | Step 5: CLOSE phase N. Checks that everything is done. |
 
 Every status, blocked command and closing text ends with the next command and its description, so the names need not be remembered: `Next: /summarize-phase 2  (step 4: your turn)`. The README shows the same table. The texts live in one place in the script, and a test compares them with the skill files.
 
