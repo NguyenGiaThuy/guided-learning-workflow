@@ -63,8 +63,8 @@ class FieldTests(unittest.TestCase):
         for key in ("`domain`", "`words`", "`tuning`"):
             self.assertIn(key, text)
 
-    def test_version_0_3_0(self):
-        self.assertEqual(json.loads(read(".claude-plugin/plugin.json"))["version"], "0.3.0")
-        self.assertIn("## 0.3.0 (2026-11-30)", read("CHANGELOG.md"))
+    def test_version_0_3_1(self):
+        self.assertEqual(json.loads(read(".claude-plugin/plugin.json"))["version"], "0.3.1")
+        self.assertIn("## 0.3.1 (2026-12-01)", read("CHANGELOG.md"))
         self.assertNotIn("unreleased", read("CHANGELOG.md"))
         self.assertNotIn("not released", read("README.md"))

@@ -1466,6 +1466,15 @@ class ParseTests(Base):
                        "start-phase 2", "/ start-phase", None):
             self.assertIsNone(commands.parse(prompt))
 
+    def test_notes_of_the_editor_before_the_command_are_skipped(self):
+        opened = ("<ide_opened_file>The user opened the file d:\\Game\\Assets\\GemTests.cs in the IDE. "
+                  "This may or may not be related to the current task.</ide_opened_file>\n")
+        selected = "<ide_selection>The user selected lines 1 to 3:\nint a;\n</ide_selection>\n"
+        self.assertEqual(commands.parse(opened + "/guided-learning:build-phase"), ("build-phase", ""))
+        self.assertEqual(commands.parse(opened + selected + "/finish-phase 2"), ("finish-phase", "2"))
+        for prompt in (opened + "hello /build-phase", opened + "type /start-phase 2", "<other>x</other>\n/build-phase"):
+            self.assertIsNone(commands.parse(prompt))
+
 
 class DoneElsewhereTests(GitBase):
     """A phase that is done and committed on its branch, and not merged into the one that is checked out."""

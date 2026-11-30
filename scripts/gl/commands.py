@@ -11,6 +11,8 @@ Outcome = namedtuple("Outcome", "ok text")
 
 _PROMPT = re.compile(r"\s*/(?:guided-learning:)?([a-z-]+)(?:\s+(.*))?$", re.S)
 _NUMBER = re.compile(r"(?:phase[- ]?)?([0-9]{1,6})(?:\s+(.*))?$", re.I | re.S)
+# A note that the editor puts before the typed text, such as <ide_opened_file>...</ide_opened_file>.
+_EDITOR_NOTE = re.compile(r"\s*<(ide_[a-z_]+)>.*?</\1>", re.S)
 
 
 class _Stop(Exception):
@@ -28,8 +30,14 @@ def _refuse(lines, next_line):
 # --- arguments -----------------------------------------------------------------------------
 
 def parse(prompt):
-    """(command, argument) of a typed command of this plugin, or None for any other prompt."""
-    m = _PROMPT.match(prompt or "")
+    """(command, argument) of a typed command of this plugin, or None for any other prompt.
+    Notes of the editor before the command are skipped."""
+    text = prompt or ""
+    note = _EDITOR_NOTE.match(text)
+    while note:
+        text = text[note.end():]
+        note = _EDITOR_NOTE.match(text)
+    m = _PROMPT.match(text)
     if not m or m.group(1) not in texts.COMMANDS:
         return None
     return m.group(1), (m.group(2) or "").strip()

@@ -215,6 +215,13 @@ class PromptTests(Base):
         self.assertEqual(out, {"hookSpecificOutput": {
             "hookEventName": "UserPromptSubmit", "additionalContext": commands.run(found, "summarize", "2").text}})
 
+    def test_a_command_after_a_note_of_the_editor_still_runs(self):
+        found = self.make()
+        note = "<ide_opened_file>The user opened the file C:\\Game\\GemTests.cs in the IDE.</ide_opened_file>\n"
+        out = self.prompt(note + "/guided-learning:summarize-phase 2")
+        self.assertEqual(out, {"hookSpecificOutput": {
+            "hookEventName": "UserPromptSubmit", "additionalContext": commands.run(found, "summarize", "2").text}})
+
     def test_other_prompts_answer_nothing(self):
         self.make()
         for text in ("hello", "/clear", "please /finish-phase 2", "/setup-learning", "/guided-learning:setup-learning"):

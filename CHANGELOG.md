@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2026-12-01)
+
+- A command is recognized when the editor puts a note before it, such as which file was opened. Before, such a command reached the AI but not the hook: the turn did not move on, and a hand-over was refused.
+
 ## 0.3.0 (2026-11-30)
 
 - After the third miss of a wrap-up question the AI explains, and the owner says the explanation back. The concept is rated `explained`, `/finish-phase` checks that the restatement is saved, and the concept is carried to the next phase as weak.
