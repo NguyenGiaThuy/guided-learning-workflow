@@ -913,7 +913,11 @@ class FullRunTests(Base):
         self.assertEqual(code, 0, out)
         return out
 
-    def run_it(self):
+    def run_it(self, bare=False):
+        """bare: the commands as the checklist types them, without a number."""
+        fin = "/finish-phase" if bare else "/finish-phase 2"
+        start = "/start-phase" if bare else "/start-phase 3"
+        skip = "/start-phase skip: trying it out" if bare else "/start-phase 4 skip: trying it out"
         self.on()
         self.call("SessionStart")
         self.accepted("/summarize-phase 2", "2 of 5 TODOs done", "next: TODO 1.3")
@@ -921,8 +925,8 @@ class FullRunTests(Base):
         self.accepted("/summarize-phase 2")
         self.assertIsNotNone(self.edit(self.fake / "src" / "Moth.cs"))
         self.blocked("/build-phase 2", "owner's turn")
-        self.blocked("/finish-phase 2", "cannot be closed")
-        self.blocked("/start-phase 3", "not finished")
+        self.blocked(fin, "cannot be closed")
+        self.blocked(start, "not finished")
         self.run_cli("rehearse", "branch")
         self.accepted("/summarize-phase 2", "main")
         self.run_cli("rehearse", "branch", "stage-2")
@@ -945,20 +949,20 @@ class FullRunTests(Base):
         (self.fake / "src" / "Lantern.cs").write_bytes(lantern)
         self.run_cli("rehearse", "fail")
         self.assertIn("part 2 handed over. Your turn: 1 script, 2 TODOs.", self.run_cli("hand-over", "2"))
-        self.finish()
-        self.blocked("/start-phase 3", "not merged")
+        self.finish(fin)
+        self.blocked(start, "not merged")
         self.run_cli("rehearse", "merge")
         self.session = "s5"
-        self.accepted("/start-phase 3", "Planning would start here")
+        self.accepted(start, "Planning would start here")
         self.blocked("/build-phase 3", "not approved")
         self.assertIn("still being planned", self.edit(self.fake / "src" / "Lantern.cs")[
             "hookSpecificOutput"]["permissionDecisionReason"])
-        shown = self.accepted("/start-phase 4 skip: trying it out", texts.skipped_text(3, "trying it out"),
+        shown = self.accepted(skip, texts.skipped_text(3, "trying it out"),
                               "Phase 4: ", "Planning would start here", texts.CARRIED_HEADING,
                               texts.bullet(texts.plan_not_approved(3)))
         self.assertNotIn("run.sh", shown)
 
-    def finish(self):
+    def finish(self, command="/finish-phase 2"):
         self.cut("src/Lantern.cs", "TODO(owner")
         self.cut("src/Tests/LanternTests.cs", "[Explicit")
         self.run_cli("rehearse", "pass")
@@ -975,7 +979,7 @@ class FullRunTests(Base):
         store.write_text(active.md_path(2), text)
         for concept in ("ai", "light"):
             self.run_cli("log", "rating", "concept=" + concept, "rating=with help", "phase=2")
-        shown = self.accepted("/finish-phase 2")
+        shown = self.accepted(command)
         closing = commands.closing_text(active, 2)
         self.assertEqual(shown, texts.rehearsal_short(rehearsal.render.run_number(self.found()), texts.DEFAULT_WORDS) + "\n" + closing)
         self.assertEqual(self.call("Stop", last_assistant_message="no")["decision"], "block")
@@ -995,6 +999,10 @@ class FullRunTests(Base):
 
     def test_the_script_ticks_every_line_of_its_own(self):
         self.run_it()
+        self.assertEqual(self.ticks(), {c.id for c in rehearsal.checklist() if c.by == "script"})
+
+    def test_the_script_ticks_the_lines_typed_without_a_number(self):
+        self.run_it(bare=True)
         self.assertEqual(self.ticks(), {c.id for c in rehearsal.checklist() if c.by == "script"})
 
     def test_two_runs_compare_as_the_same(self):
