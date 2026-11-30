@@ -281,7 +281,7 @@ def rating_missing(concept):
 
 
 def explanation_missing(concept):
-    return "Concept %s: rated \"explained\", but no restatement follows \"After the explanation:\"." % concept
+    return "Concept %s: your restatement after the explanation is missing." % concept
 
 
 def summary_missing(concept):
