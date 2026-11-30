@@ -51,7 +51,7 @@ Before any code of the phase, the plan file gets, and the owner approves:
 In this order, so that the owner's answers come first:
 1. The AI asks the planned questions. The owner answers in their own words, saved one by one.
 2. The AI names the points that are missing, and asks again.
-3. The AI rates each concept by the points: *on my own* (all without a hint), *with help* (all after hints), *can't yet*.
+3. The AI rates each concept by the points: *on my own* (all without a hint), *with help* (all after hints), *explained* (at least one question needed the AI's explanation after the third miss, and the owner said it back).
 4. The AI writes the **concept summary**: the idea and its usual name, how this game does it, what it resembles in the owner's background, the alternative not chosen, something that went wrong here.
 5. The owner gives 3 to 5 **lessons**, at least one about the process and one thing to do differently.
 6. The script fills in the scorecard.
@@ -141,7 +141,7 @@ Then: tune (0 of 5 targets), wrap-up
 
 - No `TODO(owner)` and no owner mark of this phase is left. Every suite named in `project.json` has recorded results that are newer than the last code change and all pass.
 - Every target has a measured value that meets it, or a written reason.
-- Every concept has an answer, and a rating of at least *with help*.
+- Every concept has an answer, and a rating of at least *with help*, or *explained* with the owner's restatement.
 - The concept summary has an entry for each concept. There are 3 to 5 lessons. Both process sentences are there.
 
 Then it prints once, and starts nothing:

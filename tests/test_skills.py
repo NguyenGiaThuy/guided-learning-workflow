@@ -143,6 +143,11 @@ class RuleTests(unittest.TestCase):
         for phrase in phrases:
             self.assertIn(phrase, text, name)
 
+    def test_three_tries_then_an_explanation(self):
+        self.says("summarize-phase", "`I don't know`", "second hint", "After the third miss",
+                  "`After the explanation:`", "`explained`", "may be a copy")
+        self.assertNotIn("can't yet", read("summarize-phase"))
+
     def test_a_tweak_is_about_the_target_and_not_the_setting(self):
         self.says("summarize-phase", "`predicted`: where the owner expects the measured value of the target to go",
                   "`before`, `after`: that measured value, before and after the change. Never the value of the setting")
