@@ -551,10 +551,15 @@ def _run(project, name, argument):
     return _COMMANDS[name](project, n, rest)
 
 
+def full_name(name):
+    """The name of one of the five commands, with "-phase"."""
+    return name if name in _COMMANDS else name + "-phase"
+
+
 def run(project, name, argument=""):
     """Run one of the five commands of a phase; `name` with or without "-phase"."""
     project = project.active
-    name = name if name in _COMMANDS else name + "-phase"
+    name = full_name(name)
     try:
         return _run(project, name, argument or "")
     except _Stop as stop:

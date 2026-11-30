@@ -73,11 +73,13 @@ All are typed by the owner and are `disable-model-invocation`, so the AI cannot 
 | Command | What it does |
 |---|---|
 | `/setup-learning` | Asks for the settings of the project, including its field, its words and the tuning switch, writes `project.json` and the other files below |
-| `/start-phase N` | Checks that phase N-1 is done or skipped. Blocks otherwise and lists what is open. `/start-phase N skip: <reason>` records the skip and carries open items over. Then planning starts. Phase 1 has no check. |
-| `/approve-phase N` | Checks that the plan is complete, and locks it. Status becomes `build`. Nothing is built yet. |
+| `/start-phase [N]` | Checks that phase N-1 is done or skipped. Blocks otherwise and lists what is open. `/start-phase N skip: <reason>` records the skip and carries open items over. Then planning starts. Phase 1 has no check. |
+| `/approve-phase [N]` | Checks that the plan is complete, and locks it. Status becomes `build`. Nothing is built yet. |
 | `/build-phase [N]` | The AI starts or resumes its work: shells, tests, and everything else that is not the owner's. Blocked before approval, and while it is the owner's turn. |
 | ✓ `/summarize-phase [N]` | Shows where phase N stands (default: the latest) and goes on with the first open step |
-| `/finish-phase N` | Checks everything. Blocks and lists what is open, or writes `done`. Typing it is the owner's agreement to the scorecard. |
+| `/finish-phase [N]` | Checks everything. Blocks and lists what is open, or writes `done`. Typing it is the owner's agreement to the scorecard. |
+
+Without a number, `/start-phase` takes phase 1 if there is no phase yet, resumes the latest phase if it is in planning, and otherwise takes the latest + 1; with `skip:` it takes the latest + 1 and skips the latest. `/approve-phase` and `/finish-phase` take the latest.
 
 ### Descriptions ✓
 

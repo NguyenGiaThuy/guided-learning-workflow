@@ -3,7 +3,7 @@
 ## 0.3.0 (2026-11-30)
 
 - After the third miss of a wrap-up question the AI explains, and the owner says the explanation back. The concept is rated `explained`, `/finish-phase` checks that the restatement is saved, and the concept is carried to the next phase as weak.
-- The number `[N]` is optional for every command. Without it, `/start-phase` takes the phase after the latest, and the other commands take the latest.
+- The number `[N]` is optional for every command. Without it, `/start-phase` takes the phase after the latest or resumes the one being planned, and the other commands take the latest.
 
 ## 0.2.0 (2026-11-26)
 

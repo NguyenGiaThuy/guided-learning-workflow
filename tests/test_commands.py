@@ -1152,6 +1152,19 @@ class OptionalNumberTests(Base):
         for name in ("approve", "finish"):
             self.assertIn(texts.NO_PHASE_YET, self.refused(name, ""))
 
+    def test_a_typed_number_wins(self):
+        self.make({1: {"state": {"status": "done"}, "plan": full_plan(1), "md": FULL_MD},
+                   2: {"state": {"status": "planning"}}, 3: {"state": {"status": "planning"}}})
+        self.assertIn(texts.next_line("approve-phase", 2), self.accepted("start", "2"))
+
+    def test_start_with_a_word_is_refused(self):
+        self.make({1: {"state": {"status": "planning"}}})
+        self.assertIn(texts.bad_number("skipping", "start-phase"), self.refused("start", "skipping"))
+
+    def test_approve_with_a_change_and_no_phase_is_refused(self):
+        self.make()
+        self.refused("approve", "change: x")
+
 
 class FinishTests(Base):
     CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")}, **TEST_CODE)
