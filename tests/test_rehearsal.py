@@ -846,7 +846,7 @@ class ReportTests(Base):
 class ChecklistTests(unittest.TestCase):
     def test_every_design_check_is_in_the_checklist(self):
         wanted = design_checks()
-        self.assertEqual(len(wanted), 15)
+        self.assertEqual(len(wanted), 16)
         self.assertIn("`/start-phase` with a skip", wanted)
         covered = {c.covers for c in rehearsal.checklist()}
         for check in wanted:
