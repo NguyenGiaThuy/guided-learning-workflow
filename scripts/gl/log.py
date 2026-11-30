@@ -5,7 +5,7 @@ import re
 from . import store, texts
 
 TWEAK_ROUNDS = 6
-RATINGS = (texts.ON_MY_OWN, texts.WITH_HELP, texts.CANT_YET)
+RATINGS = (texts.ON_MY_OWN, texts.WITH_HELP, texts.EXPLAINED, texts.CANT_YET)
 DIRECTIONS = ("up", "down", "none")
 FIELDS = {
     "help": ("script", "level"),

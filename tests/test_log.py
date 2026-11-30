@@ -151,6 +151,12 @@ class LogTests(Base):
             t.join()
         self.assertEqual(sorted(int(e["text"]) for e in self.data()["log"]), list(range(12)))
 
+    def test_explained_rating_is_stored(self):
+        self.add("rating", concept="ai", rating="explained")
+        entry = self.data()["log"][-1]
+        self.assertEqual({k: entry[k] for k in ("kind", "concept", "rating")},
+                         {"kind": "rating", "concept": "ai", "rating": "explained"})
+
     def test_status_reads_what_the_log_writes(self):
         self.add("help", script="1", level="3")
         self.add("measure", target="wins", value="50")

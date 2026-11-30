@@ -128,6 +128,13 @@ class StartTests(Base):
         self.assertEqual(self.data(2)["carried"],
                          [texts.carried_concept("Enemy AI"), texts.carried_differently("start smaller")])
 
+    def test_done_previous_carries_explained_concepts_too(self):
+        log = [{"kind": "rating", "concept": "ai", "rating": "explained"}]
+        self.make({1: {"state": {"status": "done", "log": log}, "plan": full_plan(1), "md": FULL_MD}})
+        self.accepted("start", "2")
+        self.assertEqual(self.data(2)["carried"],
+                         [texts.carried_concept("Enemy AI"), texts.carried_differently("start smaller")])
+
     def test_creates_the_three_files(self):
         proj = self.make()
         self.accepted("start", "1")
@@ -1147,7 +1154,7 @@ class OptionalNumberTests(Base):
 
 
 class FinishTests(Base):
-    CODE =dict({"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")}, **TEST_CODE)
+    CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")}, **TEST_CODE)
     PASSED = {t: "passed" for s in full_plan()["scripts"] for t in s["tests"]}
     LOG = [{"kind": "measure", "target": "wins", "value": 50}, {"kind": "rating", "concept": "ai", "rating": "with help"}]
 
@@ -1330,6 +1337,17 @@ class FinishTests(Base):
     def test_last_rating_is_cant_yet(self):
         self.alone(texts.rating_missing("Enemy AI"),
                    {"log": self.LOG + [{"kind": "rating", "concept": "ai", "rating": "can't yet"}]})
+
+    EXPLAINED = [{"kind": "measure", "target": "wins", "value": 50},
+                 {"kind": "rating", "concept": "ai", "rating": "explained"}]
+
+    def test_explained_with_a_restatement_finishes(self):
+        self.ready({"log": self.EXPLAINED}, md=self.md("It takes the nearest lamp in range.",
+                   "I don't know.\nAfter the explanation: it takes the nearest lamp in range."))
+        self.accepted("finish", "2")
+
+    def test_explained_without_a_restatement(self):
+        self.alone(texts.explanation_missing("Enemy AI"), {"log": self.EXPLAINED})
 
     def test_concept_without_a_summary(self):
         self.alone(texts.summary_missing("Enemy AI"), md=self.md("A state machine with two states."))

@@ -84,6 +84,16 @@ class MarkdownTests(unittest.TestCase):
         self.assertIn("## Lessons", md.answer("q1"))
         self.assertEqual(md.lessons, [])
 
+    def test_explained_text_after_the_marker(self):
+        md = self.load("## Answers\n\n### q1\nno idea\nAfter a hint: still no\nAfter the explanation: the moth goes to the nearest lamp\n")
+        self.assertEqual(md.explained("q1"), "the moth goes to the nearest lamp")
+        self.assertEqual(self.load("## Answers\n\n### q1\nAfter the explanation:\nnext line\n").explained("q1"), "next line")
+        self.assertEqual(self.load("## Answers\n\n### q1\n- **After the explanation:** said back\n").explained("q1"), "said back")
+
+    def test_explained_needs_text_after_the_marker(self):
+        for body in ("After the explanation:\n", "After the explanation: <your words>\n", "no marker\n"):
+            self.assertEqual(self.load("## Answers\n\n### q1\n" + body).explained("q1"), "")
+
     def test_a_hash_at_the_end_of_a_name_belongs_to_it(self):
         md = self.load("## Concept summary\n### Events in C#\none\n### Delegates in C# ##\ntwo\n")
         self.assertEqual((md.summary("Events in C#"), md.summary("Delegates in C#")), ("one", "two"))

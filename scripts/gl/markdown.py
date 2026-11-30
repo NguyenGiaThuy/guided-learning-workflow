@@ -6,6 +6,7 @@ _HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")   # a c
 _FENCE = re.compile(r"^ {0,3}(```(?=`*[^`]*$)|~~~)")   # ```x``` on one line is a code span, not a fence
 _ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])(?:\s+(.*))?$")
 _PROCESS = re.compile(r"^\s*(?:[-*+]\s+)?[*_]*(surprised me|differently)[*_]*\s*:\s*[*_]*\s*(.*)$", re.I)
+_EXPLAINED = re.compile(r"^\s*(?:[-*+]\s+)?[*_]*after the explanation[*_]*\s*:\s*[*_]*\s*(.*)$", re.I)
 _PLACEHOLDER = re.compile(r"^<[^<>]*>$")
 
 
@@ -81,6 +82,15 @@ class PhaseFile:
 
     def answer(self, question):
         return _filled(self._sections.get(("answers", _key(question)), []))
+
+    def explained(self, question):
+        """The owner's words after "After the explanation:" in the answer, or "" if there are none."""
+        lines = self._sections.get(("answers", _key(question)), [])
+        for i, line in enumerate(lines):
+            m = _EXPLAINED.match(line)
+            if m:
+                return _filled([m.group(1)] + lines[i + 1:])
+        return ""
 
     def summary(self, concept):
         return _filled(self._sections.get(("concept summary", _key(concept)), []))

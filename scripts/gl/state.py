@@ -413,7 +413,10 @@ def _wrap_items(project, n, plan, data):
     items = [texts.answer_missing(name) for cid, name in concepts
              if not any(md.answer(q) for c, q in asked if c == cid)]
     items += [texts.rating_missing(name) for cid, name in concepts
-              if rated.get(cid) not in (texts.ON_MY_OWN, texts.WITH_HELP)]
+              if rated.get(cid) not in (texts.ON_MY_OWN, texts.WITH_HELP, texts.EXPLAINED)]
+    items += [texts.explanation_missing(name) for cid, name in concepts
+              if rated.get(cid) == texts.EXPLAINED
+              and not any(md.explained(q) for c, q in asked if c == cid)]
     items += [texts.summary_missing(name) for _, name in concepts if not md.summary(name)]
     if not 3 <= len(md.lessons) <= 5:
         items.append(texts.lessons_count(len(md.lessons)))
@@ -428,7 +431,7 @@ def carry_over(project, n):
     """(names of the weak concepts, the "Differently" text) of phase n, for the phase after it."""
     plan, data = store.read(project.plan_path(n)), store.read(project.state_path(n))
     rated = ratings(data)
-    weak = [c.get("name", "") for c in plan.get("concepts", []) if rated.get(str(c.get("id"))) == texts.WITH_HELP]
+    weak = [c.get("name", "") for c in plan.get("concepts", []) if rated.get(str(c.get("id"))) in (texts.WITH_HELP, texts.EXPLAINED)]
     return weak, markdown.load(project.md_path(n)).differently
 
 

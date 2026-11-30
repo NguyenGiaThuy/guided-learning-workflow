@@ -452,6 +452,12 @@ class OpenItemTests(Base):
         helpers.write_json(self.project.state_path(2), data)
         self.assertEqual(state.compute(self.project, 2).wrap_items, [])
 
+    def test_explained_needs_a_restatement(self):
+        p = dict(plan([moth()]), questions=[{"id": "q1", "concept": "ai", "text": "?", "points": ["x"]}])
+        s = self.compute(p, stored={"log": [{"kind": "rating", "concept": "ai", "rating": "explained"}]})
+        self.assertNotIn(texts.rating_missing("Enemy AI"), s.open_items)
+        self.assertIn(texts.explanation_missing("Enemy AI"), s.open_items)
+
     def test_changed_plan_is_a_problem(self):
         s = self.compute(plan([moth()]), stored={"planHash": "0" * 64})
         item = texts.plan_changed(2, "phase-2.plan.json")

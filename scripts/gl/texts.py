@@ -269,6 +269,7 @@ def plan_changed(n, name):
 ON_MY_OWN = "on my own"
 WITH_HELP = "with help"
 CANT_YET = "can't yet"
+EXPLAINED = "explained"
 
 
 def answer_missing(concept):
@@ -276,7 +277,11 @@ def answer_missing(concept):
 
 
 def rating_missing(concept):
-    return "Concept %s: no rating of at least \"with help\"." % concept
+    return "Concept %s: no rating of \"on my own\", \"with help\" or \"explained\"." % concept
+
+
+def explanation_missing(concept):
+    return "Concept %s: rated \"explained\", but no restatement follows \"After the explanation:\"." % concept
 
 
 def summary_missing(concept):

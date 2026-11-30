@@ -68,6 +68,11 @@ class RowTests(Base):
         self.assertEqual(self.card()["explain"], {"Enemy AI": "with help"})
         self.assertEqual(self.card({"log": []})["explain"], {"Enemy AI": texts.NOT_RATED})
 
+    def test_explained_rating_in_the_explain_row(self):
+        card = self.card({"log": [{"kind": "rating", "concept": "ai", "rating": "explained"}]})
+        self.assertEqual(texts.score_explain(card["explain"]), texts.score_explain({"Enemy AI": "explained"}))
+        self.assertEqual(card["explain"], {"Enemy AI": "explained"})
+
     def test_process_row(self):
         self.assertEqual(self.card()["process"],
                          {"surprised": "the tests came first", "differently": "start smaller"})
