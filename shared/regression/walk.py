@@ -6,6 +6,7 @@ into that tool's hook input. Nothing here knows a tool.
 import json
 import os
 import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -90,6 +91,11 @@ class Game:
         self._chats += 1
         self.session = "s%d" % self._chats
         return self.driver.session_start(self.session)
+
+    def owner_saves_switch(self):
+        """The owner saves config.json again, which starts the rehearsal from the beginning."""
+        later = time.time_ns() + 10 ** 10
+        os.utime(str(self.root / ".claude" / "learning" / "config.json"), ns=(later, later))
 
     def owner_types(self, command):
         return Answer(*self.driver.owner_types(command, self.session))
