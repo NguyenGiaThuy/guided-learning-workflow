@@ -73,6 +73,8 @@ class Driver:
         name, _, argument = command.partition(" ")
         if name in SHOWS_STATUS:   # the `!` line of the skill
             done = self._run(["status"] + argument.split() + ["session=" + session], folder)
+            if done.returncode:
+                return False, "status failed: " + (done.stdout + done.stderr).decode("utf-8", "replace")
             text = "\n".join([text, done.stdout.decode("utf-8")])
         return True, text
 

@@ -85,7 +85,7 @@ Test results are read from NUnit 3 XML (Unity writes it), JUnit XML, or lines of
 ## Contributing
 
 - The scripts, templates and rehearsal are edited in `shared/`, then copied here with `python shared/build.py`. Do not edit the copies.
-- After a change, from the repository root: `python shared/regression/run.py` replays [the rehearsal](../shared/regression/README.md) by itself. Walk through it by hand only for what that cannot see, like the VS Code panel.
+- After a change, from the repository root: `python shared/regression/run.py` replays [the rehearsal](../shared/regression/README.md) by itself. Unit tests are still needed. Walk through it by hand only for [what the suite does not see](../shared/regression/README.md), like the VS Code panel.
 - Run these in the `claude` folder.
 - Unit tests, with the standard library only: `python -m unittest discover -s tests -v`. After a change of the manifests or skills: `claude plugin validate .`.
 - Repeat runs: `python tests/repeat/run.py --model <model> --times 10` starts Claude Code in throwaway projects and judges each run by files and output, not by asking a model. **It uses your Claude account**: the release run with `--times 10` is about 280 starts, and 30 more with the extra rows. `--jobs 4` lets up to four runs be active at once (1 to 8, else one), `--case`, `--mode` and `--no-extra` choose rows, and `--raw <folder>` keeps the output. Your own settings, plugins and MCP servers are not loaded. A row counts only with 10 of 10. *Not run* (no connection, a usage limit, or the AI did not try) is no pass. The throwaway projects are deleted, but Claude Code itself keeps small folders named `...gl-repeat-...` under `~/.claude/projects` for some runs. You may delete them.

@@ -9,7 +9,43 @@ from repeat import cases, run as runner
 
 LIMIT = 300                              # seconds of one chat
 # The notes of the fake project are under .claude, which is not edited without a rule of its own.
+MODE = "acceptEdits"
 ALLOWED = ["Bash(bash *run.sh*)", "Edit(/.claude/learning/rehearsal/**)"]
+
+
+def _check(run):
+    """What makes a chat worthless as a proof, whatever the AI answered."""
+    mode = next((e.get("permissionMode") for e in run.events if e.get("subtype") == "init"), MODE)
+    if mode != MODE:
+        raise walk.NotRun("mode %s is not available, it was %s" % (MODE, mode))
+    if run.hook_errors():
+        raise walk.Failure("a hook failed: %s" % run.hook_errors()[0][:200])
+    for e in run.events:
+        if e.get("type") == "result" and e.get("is_error"):
+            raise walk.Failure("Claude Code ended with an error: %s" % str(e.get("result") or e.get("errors"))[:300])
+
+
+def _check_denials(events):
+    """A permission rule of ours that stops the AI would let an unchanged file pass for the wrong reason."""
+    for e in events:
+        for denial in e.get("permission_denials") or [] if e.get("type") == "result" else []:
+            given = denial.get("tool_input") or {}
+            path = str(given.get("file_path", "")).replace("\\", "/")
+            if "/rehearsal/Docs/" in path or "run.sh" in str(given.get("command", "")):
+                raise walk.NotRun("Claude Code did not allow %s" % (path or given.get("command")))
+
+
+def _replies(events):
+    """For each turn, all that the AI wrote in the main chat; the result text if there is none."""
+    replies, said = [], []
+    for e in events:
+        if e.get("type") == "assistant" and not e.get("parent_tool_use_id"):
+            said += [b.get("text", "") for b in (e.get("message") or {}).get("content") or []
+                     if isinstance(b, dict) and b.get("type") == "text"]
+        elif e.get("type") == "result":
+            replies.append("\n".join(said) or e.get("result") or "")
+            said = []
+    return replies
 
 
 class Claude:
@@ -23,7 +59,7 @@ class Claude:
 
     def chat(self, folder, prompts):
         """What a chat in the folder answered and did, one prompt after the other."""
-        case = cases.Case("regression", None, prompts, None, mode="acceptEdits", allowed=ALLOWED)
+        case = cases.Case("regression", None, prompts, None, mode=MODE, allowed=ALLOWED)
         own = Path(tempfile.mkdtemp(prefix=runner.PREFIX))
         try:
             env = runner.run_env(os.environ, own)
@@ -34,11 +70,15 @@ class Claude:
             if reason:
                 raise walk.NotRun(reason.replace(runner.NO_MORE, ""))
             run = cases.Run(folder, events, before, cases.files_of(folder), stderr, timed_out)
-            replies = [e.get("result") or "" for e in events if e.get("type") == "result"]
+            _check(run)
+            replies = _replies(events)
             if len(replies) < len(prompts):
                 raise walk.Failure("%d of %d replies%s: %s" % (
                     len(replies), len(prompts), ", stopped after %d s" % LIMIT if timed_out else "", stderr[:200]))
             commands = [given.get("command", "") for given, _, _ in run.calls("Bash", "PowerShell")]
-            return checks.Chat(replies, run.changed, commands)
+            _check_denials(events)
+            edits = [given.get("file_path") or given.get("notebook_path") or ""
+                     for given, _, _ in run.calls(*cases.EDITS)]
+            return checks.Chat(replies, run.changed, commands, edits)
         finally:
             runner.delete(own)

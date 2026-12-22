@@ -156,6 +156,18 @@ def coverage(ids, steps, live_checks, manual):
             + ["%s has a scenario and no checklist line" % i for i in known if i not in ids])
 
 
+def unread_rows(markdown, ids):
+    """Rows of the checklist's table that no id stands for: the plugin's reader passes over them silently."""
+    rows = [line.strip() for line in markdown.splitlines() if line.strip().startswith("|")][2:]
+    read = {"`%s`" % check_id for check_id in ids}
+    found = []
+    for row in rows:
+        cells = [c.strip() for c in row.split("|")[1:-1]]
+        if len(cells) < 1 or cells[0] not in read:
+            found.append(row)
+    return found
+
+
 def _tried(action):
     """(outcome, note) of a step or a check."""
     try:

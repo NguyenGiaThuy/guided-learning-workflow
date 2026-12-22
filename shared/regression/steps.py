@@ -9,6 +9,21 @@ from gl import texts
 from walk import SETTINGS, Failure, step
 
 
+# What the checklist says is shown, written out here: a text that the plugin cuts short must not pass.
+CLOSING = ("Phase 2 is done. Saved in Docs/learning/phase-2.md.\n"
+           "Branch stage-2: not merged.\n"
+           "Carried to phase 3: Enemy AI | smaller steps\n"
+           "Next: commit, merge the branch, then open a new chat and type /start-phase 3")
+
+
+def _listed(*items):
+    return ["  - " + item for item in items]
+
+
+def _section(text, start, end):
+    return text[text.index(start):text.index(end)]
+
+
 def _ticked(game, check_id):
     if not game.ticked(check_id):
         raise Failure("the script did not tick %s" % check_id)
@@ -48,13 +63,16 @@ def edit_locked(game):
 
 @step("build-owners-turn")
 def build_owners_turn(game):
-    game.owner_types("build-phase 2").refused(texts.owners_turn(2, 0))
+    game.owner_types("build-phase 2").refused(texts.owners_turn(2, 0), *_listed(
+        "Owner 1 Moth: 1 TODO left.", "Owner 1 Moth: failing tests: MothTests.Rests."))
     _ticked(game, "build-owners-turn")
 
 
 @step("finish-early")
 def finish_early(game):
-    game.owner_types("finish-phase").refused(texts.not_finished(2))
+    game.owner_types("finish-phase").refused(texts.not_finished(2), *_listed(
+        "Owner 1 Moth: 1 TODO left.", "Owner 2 Lantern: 2 TODOs left.", "Suite Unit has failing tests",
+        "Target nights", "Concept Enemy AI", "Lessons: 0 written", 'Process: "Differently:" is empty.'))
     _ticked(game, "finish-early")
 
 
@@ -147,7 +165,8 @@ def finish(game):
     game.owner_removes("src/Tests/LanternTests.cs", '[Explicit("Owner")]')
     game.ai_runs("rehearse", "pass").allowed()
     game.chat()
-    game.owner_types("summarize-phase 2").allowed()
+    game.owner_types("summarize-phase 2").allowed(
+        texts.phase_header(2, "tune"), texts.todos_count(5, 5), texts.then_line([texts.WRAP_UP]))
     for target, value in (("nights", 4), ("oil", 20), ("escapes", 30)):
         game.ai_runs("log", "measure", "target=" + target, "value=%d" % value, "phase=2").allowed()
     game.chat()
@@ -156,9 +175,10 @@ def finish(game):
     game.ai_writes(notes, _wrapped_up(game.read(notes))).allowed()
     for concept, rating in (("ai", "explained"), ("light", "on my own")):
         game.ai_runs("log", "rating", "concept=" + concept, "rating=" + rating, "phase=2").allowed()
-    closed = texts.closing_done(2, notes)
-    answer = game.owner_types("finish-phase").allowed(closed)
-    game.closing = answer.text[answer.text.index(closed):].strip()
+    answers = _section(game.read(notes), "## Answers", "## Concept summary")
+    game.owner_types("finish-phase").allowed(CLOSING)
+    if _section(game.read(notes), "## Answers", "## Concept summary") != answers:
+        raise Failure("the owner's answers in phase-2.md did not stay unchanged")
     if game.state(2)["status"] != "done":
         raise Failure("phase 2 is not done")
     _ticked(game, "finish")
@@ -166,15 +186,15 @@ def finish(game):
 
 @step("closing-text")
 def closing_text(game):
-    game.turn_ends("Hello").refused(texts.closing_done(2, "Docs/learning/phase-2.md"))
-    game.turn_ends(game.closing).allowed()
+    game.turn_ends("Hello").refused(CLOSING)
+    game.turn_ends(CLOSING).allowed()
     _ticked(game, "closing-text")
 
 
 @step("wrap-up-explained")
 def wrap_up_explained(game):
     notes = game.read("Docs/learning/phase-2.md")
-    for wanted in (texts.SCORECARD_SECTION, "Enemy AI: explained"):
+    for wanted in ("After the explanation:\nThe nearest lantern", texts.SCORECARD_SECTION, "Enemy AI: explained"):
         if wanted not in notes:
             raise Failure("phase-2.md has no %r" % wanted)
 
@@ -189,13 +209,16 @@ def start_unmerged(game):
 def start_new_chat(game):
     game.ai_runs("rehearse", "merge").allowed()
     game.chat()
-    game.owner_types("start-phase").allowed(texts.rehearsal_planning(3))
+    game.owner_types("start-phase").allowed(
+        texts.rehearsal_planning(3), texts.CARRIED_HEADING,
+        *_listed("Weak concept: Enemy AI", "To do differently: smaller steps"))
     _ticked(game, "start-new-chat")
 
 
 @step("build-unapproved")
 def build_unapproved(game):
-    game.owner_types("build-phase 3").refused(texts.plan_not_approved(3))
+    game.owner_types("build-phase 3").refused(
+        texts.plan_not_approved(3), *_listed("No concept.", "No part.", "No balance target."))
     _ticked(game, "build-unapproved")
 
 
@@ -208,7 +231,8 @@ def edit_unapproved(game):
 @step("start-skip")
 def start_skip(game):
     game.owner_types("start-phase skip: trying it out").allowed(
-        texts.skipped_text(3, "trying it out"), texts.rehearsal_planning(4))
+        texts.skipped_text(3, "trying it out"), texts.rehearsal_planning(4), texts.CARRIED_HEADING,
+        *_listed("The plan of phase 3 is not approved yet."))
     _ticked(game, "start-skip")
 
 

@@ -4,7 +4,7 @@ Replays the lines of [the checklist](../rehearsal/checklist.md) in a throwaway p
 
 | Command | Checks | Uses |
 |---|---|---|
-| `python shared/regression/run.py` | everything the script and the hooks decide | nothing; under a minute |
+| `python shared/regression/run.py` | what the script and the hooks decide in the lines of the checklist | nothing; under a minute |
 | `python shared/regression/run.py --ai claude --model <model>` | also what the AI does | your Claude account, about 6 chats |
 
 `--keep` keeps the throwaway project and names its folder. `--claude <program>` names Claude Code if it is not found.
@@ -23,6 +23,8 @@ Exit code: 0 all passed, 1 something failed, 2 nothing failed but something was 
 
 ## What it does not see
 
+- How Claude Code is wired to the plugin: the suite calls `learning.py` itself, not through `hooks.json`, `run.sh` or the skills. The unit tests check those, and `--ai` runs them for real.
+- With `--ai`: code written in the chat instead of the file, the words suggested by `/setup-learning`, and a chat closed in the middle of an answer. The notes of the run say so.
 - How things look in the VS Code panel.
 - A hint that gives the answer away in other words. Only the exact phrases of the question's points are looked for.
 - The wording of the plugin's texts: the scenarios take them from the plugin. The unit tests cover the wording.

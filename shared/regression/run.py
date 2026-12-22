@@ -67,6 +67,9 @@ def main(argv=None):
         return 1
     _, walk, rehearsal = _load(args.tool)
     problems = walk.coverage([c.id for c in rehearsal.checklist()], walk.STEPS, walk.LIVE, walk.MANUAL)
+    text = rehearsal.CHECKLIST.read_bytes().decode("utf-8")
+    problems += ["a row of the checklist cannot be read: %s" % row
+                 for row in walk.unread_rows(text, [c.id for c in rehearsal.checklist()])]
     if problems:
         print("\n".join(problems))
         return 1
