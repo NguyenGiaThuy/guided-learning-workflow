@@ -18,22 +18,15 @@ class ReadmeTests(unittest.TestCase):
         rows = re.findall(r"(?m)^\| `/([a-z-]+)` \|(?: `(.*?)`)? \| (.*) \|$", read("README.md"))
         self.assertEqual(rows, [(name, hint, text) for name, (_, hint, text) in texts.COMMANDS.items()])
 
-    def test_installation_matches_the_manifests(self):
-        market = json.loads(read("../.claude-plugin/marketplace.json"))
-        plugin = json.loads(read(".claude-plugin/plugin.json"))
+    def test_installation_is_by_plugin_dir(self):
         text = read("README.md")
-        self.assertIn("/plugin marketplace add <owner>/" + market["name"], text)
-        self.assertIn("/plugin install %s@%s" % (plugin["name"], market["name"]), text)
+        self.assertIn("claude --plugin-dir <this repository>/claude", text)
+        self.assertNotIn("/plugin marketplace add", text)
 
-    def test_manifests_have_what_the_validation_asks_for(self):
-        contributors = {"name": "guided-learning-workflow contributors"}
+    def test_the_manifest_has_what_the_validation_asks_for(self):
         plugin = json.loads(read(".claude-plugin/plugin.json"))
-        market = json.loads(read("../.claude-plugin/marketplace.json"))
         self.assertTrue(plugin["description"])
-        self.assertEqual(plugin["author"], contributors)
-        self.assertTrue(market["description"])
-        self.assertEqual(market["owner"], contributors)
-        self.assertEqual((ROOT.parent / market["plugins"][0]["source"]).resolve(), ROOT)
+        self.assertEqual(plugin["author"], {"name": "guided-learning-workflow contributors"})
 
     def test_files_named_in_the_readme_exist(self):
         names = re.findall(r"\]\(([^)#:]+)\)", read("README.md"))

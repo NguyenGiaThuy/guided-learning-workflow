@@ -11,8 +11,8 @@ After a plugin update, the owner of this repository walks through the rehearsal 
 Three pieces, each with its own design and plan:
 
 1. **This document:** the shared folder, and the automated rehearsal for Claude Code.
-2. The Codex CLI port (`chatgpt/`).
-3. The Antigravity CLI port (`gemini/`).
+2. The Codex CLI port (`codex/`).
+3. The Antigravity CLI port (`antigravity/`).
 
 ## Goals, non-goals, anti-goals
 
@@ -48,7 +48,7 @@ claude/
   scripts/  templates/  rehearsal/    copies, committed, not edited
   .claude-plugin/  hooks/  skills/  docs/  tests/     Claude's own
   tests/driver.py                     turns a scenario step into Claude Code's hook input
-chatgpt/  gemini/                     unchanged until their port
+codex/  antigravity/                     unchanged until their port
 ```
 
 ## The copy step

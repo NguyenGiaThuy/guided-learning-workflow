@@ -25,16 +25,15 @@ You type them. The AI cannot start them. Every status, blocked command and closi
 
 You need Claude Code, Python 3.9 or newer as `python` or `python3`, and `bash` (on Windows: Git Bash). The plugin needs no other packages. Git is optional, but the branch of a phase is only checked with it.
 
-In Claude Code type:
+Get a copy of this repository, and start Claude Code in your project with it:
 
 ```text
-/plugin marketplace add <owner>/guided-learning-workflow
-/plugin install guided-learning@guided-learning-workflow
+claude --plugin-dir <this repository>/claude
 ```
 
-`<owner>` is the account that holds the repository. You can also start Claude Code with a copy of this repository: `claude --plugin-dir <this repository>/claude`.
+Give the option each time you start. This repository has no marketplace entry, so `/plugin install` does not work.
 
-Open a new chat. In a project without guided learning the hooks do nothing, so you can install the plugin for all your projects.
+Open a new chat. In a project without guided learning the hooks do nothing, so you can load it in all your projects.
 
 ## The first phase
 
