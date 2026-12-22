@@ -3,7 +3,8 @@
 ## 0.4.0 (2026-12-22)
 
 - `/setup-learning` also asks how many wrap-up questions a phase has (`questions`, 1 to 20). `/approve-phase` then needs exactly that many in the plan, and the number is stored at the approval like `tuning`.
-- In the repository: common code in `shared/`, automated rehearsal. The plugin itself is unchanged.
+- A single phase can have no tuning: while planning, the AI asks, and `"tuning": false` in the plan means no targets are needed. The setting of the project is the default.
+- In the repository: common code in `shared/`, automated rehearsal. Otherwise the plugin is unchanged.
 
 ## 0.3.1 (2026-12-01)
 

@@ -4,7 +4,7 @@ import re
 from collections import namedtuple
 
 from . import render, results, scan, scorecard, state, store, texts, version
-from .plan import part_scripts, plan_gaps
+from .plan import part_scripts, phase_tuning, plan_gaps
 from .project import norm
 
 Outcome = namedtuple("Outcome", "ok text")
@@ -300,7 +300,7 @@ def _approve(project, n, rest):
                 raise _gap_stop(project, n, gaps, "start-phase")   # planning goes on
             plan = store.read(project.plan_path(n))
             data.update(status="build", planHash=store.file_hash(project.plan_path(n)), branch=_branch(project),
-                        workHash=state.work_hash(plan), tuning=project.tuning,
+                        workHash=state.work_hash(plan), tuning=phase_tuning(project, plan),
                         questions=project.questions or 0)
             count = len(plan["scripts"])
             lines[:] = [texts.approved(n)] + ([texts.few_scripts_note(count)] if count < 3 else [])

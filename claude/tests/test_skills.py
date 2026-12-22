@@ -268,7 +268,8 @@ class FieldTests(unittest.TestCase):
                     self.fail("%s: %s" % (path.name, line))
 
     def test_start_phase_targets_follow_tuning(self):
-        self.assertIn("only when `tuning` in `project.json` is not false", read("start-phase"))
+        self.assertIn("only when the phase has tuning (`tuning` in `project.json` is not false", read("start-phase"))
+        self.assertIn("ask the owner whether this phase has tuning", read("start-phase"))
 
     def test_summarize_skips_tuning_without_targets(self):
         self.assertIn("If the plan has no targets, there is no tuning: go from the build to the wrap-up.",

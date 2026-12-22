@@ -204,7 +204,8 @@ class WordsTests(unittest.TestCase):
             'Phase 2 is being planned. No code is written in this step.\nPlan it with the owner and fill in P: concepts, '
             'owner scripts (3 to 5, each with path, concept, TODO numbers and tests), parts with tasks, balance targets '
             '(measure, settings, min or max) and wrap-up questions with points. Decisions go to "Notes for later" in '
-            'M.\nThe owner accepts the plan with /approve-phase 2, which checks that all of this is there.'))
+            'M.\nIf this phase may have no tuning, ask the owner; then set "tuning": false in the plan and leave the '
+            'targets out.\nThe owner accepts the plan with /approve-phase 2, which checks that all of this is there.'))
         self.assertIn(" performance targets (measure", texts.planning_started(2, "P", "M", APP, True))
 
     def test_score_balance(self):

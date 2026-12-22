@@ -471,6 +471,27 @@ class ApproveTests(Base):
         self.planning(plan_)
         return self.refused("approve", "2")
 
+    def test_a_plan_can_leave_tuning_out_for_its_phase(self):
+        p = full_plan()
+        p["targets"] = []
+        p["tuning"] = False
+        self.make({2: {"state": {"status": "planning"}, "plan": p}})   # the project has tuning
+        self.assertEqual(plan.plan_gaps(self.project, 2), [])
+        self.accepted("approve", "2")
+        self.assertIs(store.read(self.project.state_path(2))["tuning"], False)
+
+    def test_a_plan_without_targets_still_needs_them_without_its_own_word(self):
+        p = full_plan()
+        p["targets"] = []
+        self.make({2: {"state": {"status": "planning"}, "plan": p}})
+        self.assertEqual(plan.plan_gaps(self.project, 2), [texts.gap_no_target(self.project.words)])
+
+    def test_the_tuning_of_a_plan_must_be_true_or_false(self):
+        p = full_plan()
+        p["tuning"] = "no"
+        self.make({2: {"state": {"status": "planning"}, "plan": p}})
+        self.assertIn(texts.GAP_PLAN_TUNING, plan.plan_gaps(self.project, 2))
+
     def test_no_target_is_no_gap_with_tuning_off(self):
         p = full_plan()
         p["targets"] = []
