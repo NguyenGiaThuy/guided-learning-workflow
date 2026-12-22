@@ -364,12 +364,14 @@ def already_started(n, status):
 def planning_started(n, plan, md, words, tuning, questions=None):
     count = "exactly %d " % questions if questions else ""
     targets = ", %s targets (measure, settings, min or max)" % words.targets if tuning else ""
+    ask = ("If this phase may have no tuning, ask the owner; then set \"tuning\": false in the plan and leave the "
+           "targets out.\n" if tuning else "")
     return ("Phase %s is being planned. No code is written in this step.\n"
             "Plan it with the owner and fill in %s: concepts, owner scripts (3 to 5, each with path, concept, "
             "TODO numbers and tests), parts with tasks%s and "
             "%swrap-up questions with points. Decisions go to \"Notes for later\" in %s.\n"
-            "The owner accepts the plan with /approve-phase %s, which checks that all of this is there."
-            % (n, plan, targets, count, md, n))
+            "%sThe owner accepts the plan with /approve-phase %s, which checks that all of this is there."
+            % (n, plan, targets, count, md, ask, n))
 
 
 def carried_concept(name):
@@ -462,6 +464,9 @@ def gap_target(target, key):
 
 def gap_target_range(target):
     return "Target %s: needs a range: min or max or both, as numbers, with min not above max." % target
+
+
+GAP_PLAN_TUNING = "\"tuning\" in the plan must be true or false: false for a phase with no targets."
 
 
 def gap_question(concept):
