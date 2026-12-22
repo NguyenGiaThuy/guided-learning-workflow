@@ -1,6 +1,9 @@
 """Replay the rehearsal of the plugin in a throwaway project.
 
     python shared/regression/run.py [--tool claude] [--keep]
+    python shared/regression/run.py --ai claude --model <m> [--claude <program>]
+
+With --ai it also checks what the AI does, and uses your account.
 
 Exit code: 0 all passed, 1 something failed, 2 nothing failed but something asked for was not run.
 """
@@ -49,8 +52,15 @@ def main(argv=None):
         stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Replay the rehearsal of the plugin.")
     parser.add_argument("--tool", choices=TOOLS, default="claude")
+    parser.add_argument("--ai", choices=TOOLS, help="also check what the AI does; uses your account")
+    parser.add_argument("--model", help="the model for --ai")
+    parser.add_argument("--claude", help="the program of Claude Code, for --ai claude")
     parser.add_argument("--keep", action="store_true", help="keep the throwaway project and name its folder")
     args = parser.parse_args(argv)
+    if args.ai and not args.model:
+        parser.error("--ai needs --model")
+    if args.ai and args.ai != args.tool:
+        parser.error("--ai must be the tool under test, %s" % args.tool)
     stale = build.differences(REPO)
     if stale:
         print("The copies are not as in shared/. Run python shared/build.py first:\n" + "\n".join(stale))
@@ -60,8 +70,15 @@ def main(argv=None):
     if problems:
         print("\n".join(problems))
         return 1
+    ai = None
+    if args.ai:
+        import live
+        try:
+            ai = live.Claude(args.model, args.claude)
+        except ValueError as e:
+            parser.error(str(e))
     workdir = tempfile.mkdtemp(prefix="gl-regression-") if args.keep else None
-    rows = run_suite(args.tool, workdir=workdir)
+    rows = run_suite(args.tool, ai, workdir)
     print(walk.report(rows))
     if workdir:
         print("Kept: %s" % workdir)
