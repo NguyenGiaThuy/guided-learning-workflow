@@ -80,6 +80,12 @@ class Project:
         return value if isinstance(value, bool) else True
 
     @property
+    def questions(self):
+        """How many wrap-up questions a plan has in all, or None: at least one for each concept."""
+        value = self.settings.get("questions") if isinstance(self.settings, dict) else None
+        return value if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 20 else None
+
+    @property
     def domain(self):
         value = self.settings.get("domain") if isinstance(self.settings, dict) else None
         return value if isinstance(value, str) else None

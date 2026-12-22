@@ -59,7 +59,11 @@ def _domain(value):
 
 
 # Optional settings: checked only when they are there; a missing one has its default (see Project).
-OPTIONAL = {"domain": _domain, "words": _words, "tuning": lambda v: isinstance(v, bool)}
+def _questions(value):
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 20
+
+
+OPTIONAL = {"domain": _domain, "words": _words, "tuning": lambda v: isinstance(v, bool), "questions": _questions}
 
 
 def words_of(settings):

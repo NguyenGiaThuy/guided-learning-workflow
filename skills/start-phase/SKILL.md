@@ -39,7 +39,7 @@ Read the plan and `phase-N.md` first: the planning may have begun in another cha
 - **scripts**: 3 to 5, the core script of each concept. The owner writes these. Each has a path, a concept, TODO numbers `<script id>.<step>` as text, and the names of its tests.
 - **parts**: AI work, then the owner scripts it prepares. Each part has at least one task, and each script is in exactly one part. A part is as much as the AI builds in one go. The last part may have no scripts.
 - **targets**: only when `tuning` in `project.json` is not false; then at least one, named with the word `targets` of `words` (default: balance targets). Each has a measure, the settings that influence it, and `min` or `max` or both, as numbers. Set them now, not after seeing a result.
-- **questions**: at least one per concept, for the wrap-up. Each has points that an answer must contain. Agree on the questions. Write the points without showing them: the owner should not read them before the wrap-up.
+- **questions**: at least one per concept, for the wrap-up. If `questions` in `project.json` is a number, the plan has exactly that many in all. Each has points that an answer must contain. Agree on the questions. Write the points without showing them: the owner should not read them before the wrap-up.
 
 Put decisions, surprises and open questions under *Notes for later* in `phase-N.md`.
 

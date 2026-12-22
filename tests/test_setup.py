@@ -222,7 +222,8 @@ class ValidationTests(Base):
         self.assertEqual(self.files()[".claude/learning/project.json"], before)
         self.assertIn('"more"', self.refused(dict(PROJECT_JSON, more=1)))   # but not in what is given
 
-    BAD_OPTIONAL = [{"tuning": "false"}, {"tuning": 1}, {"tuning": None}, {"words": "app"},
+    BAD_OPTIONAL = [{"questions": 0}, {"questions": 21}, {"questions": True}, {"questions": "5"}, {"questions": 2.5},
+                    {"tuning": "false"}, {"tuning": 1}, {"tuning": None}, {"words": "app"},
                     {"words": {"project": "app", "player": "user"}}, {"words": {"project": ""}},
                     {"words": {"project": "a" * 21}}, {"words": {"targets": "two  spaces"}},
                     {"words": {"project": "x\ny"}}, {"words": {"project": 3}}, {"words": {"targets": " app"}},
@@ -248,7 +249,7 @@ class ValidationTests(Base):
         for changed in ({"words": {"project": "a" * 20}}, {"words": {"project": "web app"}},
                         {"words": {"targets": "real-time"}}, {"words": {}}, {"domain": "x" * 100},
                         {"words": {"project": "modèle"}}, {"words": {"project": "café app"}},
-                        {"words": {"targets": "3d"}}, {"tuning": True}):
+                        {"words": {"targets": "3d"}}, {"tuning": True}, {"questions": 1}, {"questions": 20}):
             with self.subTest(changed=changed):
                 self.assertEqual(setup.problems(dict(PROJECT_JSON, **changed)), [])
 

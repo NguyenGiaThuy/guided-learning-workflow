@@ -361,14 +361,15 @@ def already_started(n, status):
     return "Phase %s was started already. Its status: %s." % (n, status)
 
 
-def planning_started(n, plan, md, words, tuning):
+def planning_started(n, plan, md, words, tuning, questions=None):
+    count = "exactly %d " % questions if questions else ""
     targets = ", %s targets (measure, settings, min or max)" % words.targets if tuning else ""
     return ("Phase %s is being planned. No code is written in this step.\n"
             "Plan it with the owner and fill in %s: concepts, owner scripts (3 to 5, each with path, concept, "
             "TODO numbers and tests), parts with tasks%s and "
-            "wrap-up questions with points. Decisions go to \"Notes for later\" in %s.\n"
+            "%swrap-up questions with points. Decisions go to \"Notes for later\" in %s.\n"
             "The owner accepts the plan with /approve-phase %s, which checks that all of this is there."
-            % (n, plan, targets, md, n))
+            % (n, plan, targets, count, md, n))
 
 
 def carried_concept(name):
@@ -465,6 +466,12 @@ def gap_target_range(target):
 
 def gap_question(concept):
     return "Concept %s: needs a wrap-up question." % concept
+
+
+def gap_question_count(wanted, found, concepts):
+    more = " Each concept needs one, so the setting \"questions\" is too low for %d concepts." % concepts if wanted < concepts else ""
+    return "The plan has %d wrap-up question%s, the setting \"questions\" asks for %d.%s" % (
+        found, "" if found == 1 else "s", wanted, more)
 
 
 def gap_points(question):
@@ -851,6 +858,7 @@ _SETUP_KEYS = {
     "words": ("an object with \"project\" and \"targets\", like {\"project\": \"app\", \"targets\": \"performance\"}: "
               "each one or two words of letters, digits or hyphens, starting with a letter or digit, at most 20 characters"),
     "tuning": "true or false",
+    "questions": "a whole number from 1 to 20: how many wrap-up questions each phase has in all",
 }
 
 

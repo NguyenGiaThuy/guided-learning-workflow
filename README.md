@@ -48,13 +48,14 @@ Open a new chat. In a project without guided learning the hooks do nothing, so y
 
 ## Other fields than games
 
-The workflow works for any code with tests. `/setup-learning` asks for three more settings, with a suggestion for each:
+The workflow works for any code with tests. `/setup-learning` asks for four more settings, with a suggestion for each:
 
 - `domain`: your field in your own words, like `web backend in Go`. The AI writes hints, examples and questions for it.
 - `words`: two words that the texts of the script use: what the project is called (`"game"`, `"app"`, `"service"`) and the word before "targets" (`"balance"`, `"performance"`, `"quality"`). Each is one or two words, at most 20 characters.
 - `tuning`: `false` if your field has no numbers worth tuning. A phase then needs no targets and goes from your scripts straight to the wrap-up.
+- `questions`: a number from 1 to 20. Every phase then has exactly that many wrap-up questions in all, and each concept still needs at least one. Left out, a plan needs one or more for each concept.
 
-A project without them keeps `game`, `balance` and tuning. You can add them to `.claude/learning/project.json` by hand at any time.
+A project without them keeps `game`, `balance` and tuning, and no fixed number of questions. You can add them to `.claude/learning/project.json` by hand at any time.
 
 ## Rehearsal
 

@@ -190,7 +190,7 @@ def _start(project, n, rest):
         _add(carried, data.get("carried") or [])
         _leave_previous(project, n, reason, carried)
         _create_files(project, n)
-        for key in ("skip", "turn", "part", "planHash", "branch", "locked", "handed", "tasksDone", "reached", "workHash", "tuning"):
+        for key in ("skip", "turn", "part", "planHash", "branch", "locked", "handed", "tasksDone", "reached", "workHash", "tuning", "questions"):
             data.pop(key, None)   # left over if the phase was skipped before
         data["status"] = "planning"
         if carried:
@@ -209,7 +209,7 @@ def _planning_lines(project, n, data):
         lines = [texts.rehearsal_planning(n)]
     else:
         lines = [texts.planning_started(n, _docs_path(project, project.plan_path(n)),
-                                        _docs_path(project, project.md_path(n)), project.words, project.tuning)]
+                                        _docs_path(project, project.md_path(n)), project.words, project.tuning, project.questions)]
     carried = data.get("carried") or []
     if carried:
         lines += [texts.CARRIED_HEADING] + [texts.bullet(c) for c in carried]
@@ -264,7 +264,7 @@ def _accept_change(project, n, data, reason):
         raise _refuse([texts.plan_changed(n, path.name)], here)
     if not reason:
         raise _refuse([texts.change_needs_reason(n)], here)
-    gaps = plan_gaps(project, n, data.get("tuning"))
+    gaps = plan_gaps(project, n, data.get("tuning"), data.get("questions", 0))
     if gaps:
         raise _gap_stop(project, n, gaps, "approve-phase")
     plan = store.read(path)
@@ -300,7 +300,8 @@ def _approve(project, n, rest):
                 raise _gap_stop(project, n, gaps, "start-phase")   # planning goes on
             plan = store.read(project.plan_path(n))
             data.update(status="build", planHash=store.file_hash(project.plan_path(n)), branch=_branch(project),
-                        workHash=state.work_hash(plan), tuning=project.tuning)
+                        workHash=state.work_hash(plan), tuning=project.tuning,
+                        questions=project.questions or 0)
             count = len(plan["scripts"])
             lines[:] = [texts.approved(n)] + ([texts.few_scripts_note(count)] if count < 3 else [])
         else:

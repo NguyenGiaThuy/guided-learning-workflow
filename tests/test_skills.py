@@ -253,10 +253,11 @@ class FieldTests(unittest.TestCase):
 
     def test_setup_asks_for_the_new_settings(self):
         text = read("setup-learning")
-        for key in ("domain", "words", "tuning"):
+        for key in ("domain", "words", "tuning", "questions"):
             self.assertRegex(text, r"(?m)^   \| `%s` \|" % key)
         example = json.loads(re.search(r"```json\n(.*?)```", text, re.S).group(1))
-        self.assertEqual(set(example) & {"domain", "words", "tuning"}, {"domain", "words", "tuning"})
+        self.assertEqual(set(example) & {"domain", "words", "tuning", "questions"},
+                         {"domain", "words", "tuning", "questions"})
 
     def test_skills_say_project_not_game(self):
         places = [SKILLS / d / "SKILL.md" for d in sorted(p.name for p in SKILLS.iterdir())]

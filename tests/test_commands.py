@@ -478,6 +478,25 @@ class ApproveTests(Base):
         self.assertEqual(plan.plan_gaps(self.project, 2), [])
         self.accepted("approve", "2")
 
+    def test_the_number_of_questions_is_checked(self):
+        n = len(full_plan()["questions"])
+        self.make({2: {"state": {"status": "planning"}, "plan": full_plan()}}, settings={"questions": n})
+        self.assertEqual(plan.plan_gaps(self.project, 2), [])
+        for wanted in (n + 1, n + 2):
+            self.make({2: {"state": {"status": "planning"}, "plan": full_plan()}}, settings={"questions": wanted})
+            gaps = plan.plan_gaps(self.project, 2)
+            self.assertEqual(len(gaps), 1, gaps)
+            self.assertIn('"questions"', gaps[0])
+
+    def test_no_setting_means_no_count(self):
+        self.make({2: {"state": {"status": "planning"}, "plan": full_plan()}})
+        self.assertEqual(plan.plan_gaps(self.project, 2), [])
+        self.assertEqual(plan.plan_gaps(self.project, 2, count=0), [])
+
+    def test_the_stored_count_wins_after_the_approval(self):
+        self.make({2: {"state": {"status": "planning"}, "plan": full_plan()}}, settings={"questions": 7})
+        self.assertEqual(plan.plan_gaps(self.project, 2, count=0), [])
+
     def test_a_target_is_still_checked_with_tuning_off(self):
         p = full_plan()
         p["targets"][0]["measure"] = " "

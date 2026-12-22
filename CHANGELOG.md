@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `/setup-learning` also asks how many wrap-up questions a phase has (`questions`, 1 to 20). `/approve-phase` then needs exactly that many in the plan, and the number is stored at the approval like `tuning`.
+
 ## 0.3.1 (2026-12-01)
 
 - A command is recognized when the editor puts a note before it, such as which file was opened. Before, such a command reached the AI but not the hook: the turn did not move on, and a hand-over was refused.

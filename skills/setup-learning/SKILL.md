@@ -29,6 +29,7 @@ If CLAUDE.md has no section of guided learning, ask whether to add it, and use t
    | `domain` | the field of the project in the owner's words, like `web backend in Go`. Hints, examples and the questions of a phase are written for that. Suggest it from what the folder shows. |
    | `words` | two words for the texts of the script: `project`, what the thing is called (`"game"`, `"app"`, `"model"`, `"service"`), and `targets`, the word before "targets" (`"balance"`, `"performance"`, `"quality"`). Each is one or two words of letters, digits or hyphens, starting with a letter or digit, at most 20 characters. Suggest them from the field. |
    | `tuning` | `true` or `false`: whether a phase ends with tuning, where the owner changes numbers towards measured targets and predicts each result. Suggest `true` where the field has numbers worth tuning (balance, speed, accuracy), else `false`. |
+   | `questions` | a whole number from 1 to 20: how many wrap-up questions each phase has in all, counted over every concept. Every concept needs at least one, so it should not be below the usual number of concepts (3 to 5). Suggest 5, or fewer for a short phase. |
 
    Ask also: may a short section be added to `CLAUDE.md`? It says that the AI leaves `TODO(owner)` alone, and how Superpowers is used in a phase. Offer to show it: `${CLAUDE_PLUGIN_ROOT}/templates/claude-md-section.md`.
 
@@ -37,7 +38,7 @@ If CLAUDE.md has no section of guided learning, ask whether to add it, and use t
    ```json
    {"docs": "Docs/learning", "code": ["src"], "extensions": [".cs"],
     "ownerMark": "[Explicit(\"Owner\")]", "suites": ["Unit"], "background": "C# web developer",
-    "domain": "2D platformer in Unity", "words": {"project": "game", "targets": "balance"}, "tuning": true}
+    "domain": "2D platformer in Unity", "words": {"project": "game", "targets": "balance"}, "tuning": true, "questions": 5}
    ```
 
 3. In the root folder of the project run:

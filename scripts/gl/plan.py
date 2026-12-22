@@ -107,11 +107,13 @@ def _target_gaps(targets, words, tuning):
     return gaps
 
 
-def plan_gaps(project, n, tuning=None):
+def plan_gaps(project, n, tuning=None, count=None):
     """Everything that keeps the plan of phase n from being approved.
 
     tuning: whether a target is needed; None means the setting of the project (a changed plan passes the value
     stored at its approval, so switching the setting later does not change what an approved plan needs).
+    count: how many questions the plan must have in all, 0 for no such rule; None means the setting of the
+    project. Stored at approval like tuning.
     """
     plan, gaps = store.read(project.plan_path(n)), []
     concepts, parts, scripts, targets, questions = [
@@ -120,7 +122,10 @@ def plan_gaps(project, n, tuning=None):
         gaps.append(texts.GAP_NO_CONCEPT)
     gaps += [texts.gap_concept_name(c.get("id")) for c in concepts if not _filled(c.get("name"))]
     gaps += _script_gaps(project, scripts, concepts, parts) + _part_gaps(parts, scripts) + _target_gaps(targets, project.words, project.tuning if tuning is None else tuning)
+    wanted = (project.questions or 0) if count is None else count
     asked = {str(q.get("concept")) for q in questions}
     gaps += [texts.gap_question(c.get("name") or c.get("id")) for c in concepts if str(c.get("id")) not in asked]
     gaps += [texts.gap_points(q.get("id")) for q in questions if not _filled_list(q.get("points"))]
+    if wanted and len(questions) != wanted:
+        gaps.append(texts.gap_question_count(wanted, len(questions), len(concepts)))
     return gaps
