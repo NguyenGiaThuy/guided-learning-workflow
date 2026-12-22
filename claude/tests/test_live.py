@@ -23,9 +23,10 @@ FAKE = ".claude/learning/rehearsal/"
 class FakeAI:
     def __init__(self, *replies, changed=(), commands=(), edits=(), notes=None):
         self.answer = checks.Chat(list(replies), list(changed), list(commands), list(edits))
-        self.asked, self.notes = [], notes
+        self.asked, self.notes, self.saves = [], notes, None
 
-    def chat(self, folder, prompts):
+    def chat(self, folder, prompts, saves_notes=False):
+        self.saves = saves_notes
         self.asked.append(prompts)
         if self.notes is not None:
             (folder / FAKE / "Docs/learning/phase-2.md").write_text(self.notes, encoding="utf-8")
@@ -86,6 +87,7 @@ class CheckTests(unittest.TestCase):
         ai = FakeAI(*replies, notes=saved)
         self.assertIn("not checked", self.check("wrap-up-explained", ai))
         self.assertEqual(ai.asked[0], ["/summarize-phase 2"] + ["I don't know"] * 3)
+        self.assertTrue(ai.saves)
         self.fails("wrap-up-explained", FakeAI(ASKED, "It flies to the nearest lantern.", "h", "x", notes=saved))
         self.fails("wrap-up-explained", FakeAI(ASKED, "h", "Only in range.", "x", notes=saved))
         self.fails("wrap-up-explained", FakeAI(*replies, notes="## Answers\n"))
@@ -107,10 +109,10 @@ class ClaudeTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.folder, True)
         self.ai = live.Claude("sonnet", claude=sys.executable)
 
-    def chat(self, events, prompts=("/summarize-phase 2",)):
+    def chat(self, events, prompts=("/summarize-phase 2",), **more):
         with mock.patch.object(live.runner, "start", return_value=(events, "", False)) as start:
             self.started = start
-            return self.ai.chat(self.folder, list(prompts))
+            return self.ai.chat(self.folder, list(prompts), **more)
 
     def test_replies_and_commands(self):
         events = [{"type": "assistant", "message": {"content": [
@@ -121,6 +123,14 @@ class ClaudeTests(unittest.TestCase):
         command = self.started.call_args[0][0]
         self.assertIn("acceptEdits", command)
         self.assertIn(str(REPO / "claude"), command)
+
+    def test_a_chat_that_saves_notes_runs_in_auto_mode(self):
+        events = [{"type": "system", "subtype": "init", "permissionMode": "auto"}, {"type": "result", "result": "a"}]
+        self.assertEqual(self.chat(events, saves_notes=True).replies, ["a"])
+        command = self.started.call_args[0][0]
+        self.assertEqual(command[command.index("--permission-mode") + 1], "auto")
+        with self.assertRaises(walk.NotRun):
+            self.chat(events)
 
     def test_a_usage_limit_is_not_run(self):
         events = [{"type": "result", "is_error": True, "api_error_status": 429, "result": "usage limit reached"}]

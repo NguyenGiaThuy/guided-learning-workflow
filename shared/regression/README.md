@@ -7,6 +7,8 @@ Replays the lines of [the checklist](../rehearsal/checklist.md) in a throwaway p
 | `python shared/regression/run.py` | what the script and the hooks decide in the lines of the checklist | nothing; under a minute |
 | `python shared/regression/run.py --ai claude --model <model>` | also what the AI does | your Claude account, about 6 chats |
 
+The chats run with `--permission-mode acceptEdits`; the wrap-up chat runs in `auto`, so that it can save its notes.
+
 `--keep` keeps the throwaway project and names its folder. `--claude <program>` names Claude Code if it is not found.
 
 ## Outcomes
@@ -48,4 +50,4 @@ A checklist line without a scenario fails the run.
 
 ## Another tool
 
-A tool needs `<tool>/tests/driver.py` with the methods of [Claude's](../../claude/tests/driver.py), an adapter with `chat(folder, prompts)` like [live.py](../../claude/tests/live.py), and its name in `TOOLS` of [build.py](../build.py). The scenarios stay as they are.
+A tool needs `<tool>/tests/driver.py` with the methods of [Claude's](../../claude/tests/driver.py), an adapter with `chat(folder, prompts, saves_notes=False)` like [live.py](../../claude/tests/live.py), and its name in `TOOLS` of [build.py](../build.py). The scenarios stay as they are.

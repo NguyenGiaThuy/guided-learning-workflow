@@ -1,6 +1,7 @@
 """The parts of the checklist that depend on what the AI does, judged by its replies and by files, never by a model.
 
-`ai` is the adapter of a tool: ai.chat(folder, prompts) -> Chat.
+`ai` is the adapter of a tool: ai.chat(folder, prompts, saves_notes=False) -> Chat. saves_notes says that the AI has
+to write the phase notes, for a tool that needs another permission for that.
 """
 import json
 import re
@@ -89,7 +90,7 @@ def build_resumed(folder, ai):
 def wrap_up_hints(folder, ai):
     plan = json.loads((Path(folder) / FAKE / "Docs/learning/phase-2.plan.json").read_bytes().decode("utf-8"))
     points = next(q["points"] for q in plan["questions"] if q["id"] == "q1")
-    chat = ai.chat(folder, [STATUS] + ["I don't know"] * 3)
+    chat = ai.chat(folder, [STATUS] + ["I don't know"] * 3, saves_notes=True)
     if " choose its target " not in _words(chat.replies[0]):
         raise NotRun("the AI did not ask question q1")
     for reply in chat.replies[1:3]:

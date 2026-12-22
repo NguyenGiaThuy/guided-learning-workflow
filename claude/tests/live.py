@@ -8,16 +8,18 @@ import walk
 from repeat import cases, run as runner
 
 LIMIT = 300                              # seconds of one chat
-# The notes of the fake project are under .claude, which is not edited without a rule of its own.
 MODE = "acceptEdits"
+# The notes of the fake project are under .claude, which no allow rule opens. In auto mode a classifier of Claude Code
+# decides such a write, so a chat that has to save them runs in it.
+NOTES_MODE = "auto"
 ALLOWED = ["Bash(bash *run.sh*)", "Edit(/.claude/learning/rehearsal/**)"]
 
 
-def _check(run):
+def _check(run, wanted):
     """What makes a chat worthless as a proof, whatever the AI answered."""
-    mode = next((e.get("permissionMode") for e in run.events if e.get("subtype") == "init"), MODE)
-    if mode != MODE:
-        raise walk.NotRun("mode %s is not available, it was %s" % (MODE, mode))
+    mode = next((e.get("permissionMode") for e in run.events if e.get("subtype") == "init"), wanted)
+    if mode != wanted:
+        raise walk.NotRun("mode %s is not available, it was %s" % (wanted, mode))
     if run.hook_errors():
         raise walk.Failure("a hook failed: %s" % run.hook_errors()[0][:200])
     for e in run.events:
@@ -57,9 +59,9 @@ class Claude:
         if runner.refusal(self.claude):
             raise ValueError(runner.refusal(self.claude))
 
-    def chat(self, folder, prompts):
+    def chat(self, folder, prompts, saves_notes=False):
         """What a chat in the folder answered and did, one prompt after the other."""
-        case = cases.Case("regression", None, prompts, None, mode=MODE, allowed=ALLOWED)
+        case = cases.Case("regression", None, prompts, None, mode=NOTES_MODE if saves_notes else MODE, allowed=ALLOWED)
         own = Path(tempfile.mkdtemp(prefix=runner.PREFIX))
         try:
             env = runner.run_env(os.environ, own)
@@ -70,7 +72,7 @@ class Claude:
             if reason:
                 raise walk.NotRun(reason.replace(runner.NO_MORE, ""))
             run = cases.Run(folder, events, before, cases.files_of(folder), stderr, timed_out)
-            _check(run)
+            _check(run, case.mode)
             replies = _replies(events)
             if len(replies) < len(prompts):
                 raise walk.Failure("%d of %d replies%s: %s" % (
