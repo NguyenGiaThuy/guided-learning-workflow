@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "guided-learning",
-      "source": "./",
+      "source": "./claude",
       "description": "A guided learning workflow for making games."
     }
   ]
