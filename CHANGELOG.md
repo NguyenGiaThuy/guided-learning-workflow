@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-22)
 
 - `/setup-learning` also asks how many wrap-up questions a phase has (`questions`, 1 to 20). `/approve-phase` then needs exactly that many in the plan, and the number is stored at the approval like `tuning`.
 
