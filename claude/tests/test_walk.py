@@ -48,6 +48,10 @@ class WalkTests(unittest.TestCase):
         self.assertEqual([(r.outcome, r.note) for r in got],
                          [("passed", "the AI part needs --ai"), ("needs --ai", "")])
 
+    def test_a_line_without_a_scenario_is_never_passed(self):
+        got = rows({}, {}, ids=("a",))
+        self.assertEqual((got[0].outcome, got[0].note), ("failed", "no scenario and not marked manual"))
+
     def test_a_manual_line(self):
         got = rows({}, {}, ids=("a",), manual={"a": "look at the panel"})
         self.assertEqual((got[0].outcome, got[0].note), ("manual", "look at the panel"))

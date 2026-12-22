@@ -174,6 +174,8 @@ def _line(check_id, game, ai, steps, live_checks):
         outcome, note = _tried(lambda: steps[check_id](game))
         if outcome != PASSED:
             return outcome, note
+    elif check is None:
+        return FAILED, "no scenario and not marked manual"
     if check is None:
         return PASSED, ""
     if ai is None:

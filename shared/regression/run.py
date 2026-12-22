@@ -24,6 +24,7 @@ def _load(tool):
     for folder in (REPO / tool / "tests", REPO / tool / "scripts"):
         if str(folder) not in sys.path:
             sys.path.insert(0, str(folder))
+    import checks  # noqa: F401  (registers the checks of the AI's part)
     import driver
     import steps  # noqa: F401  (registers the scenarios)
     import walk
@@ -37,8 +38,7 @@ def run_suite(tool="claude", ai=None, workdir=None):
     folder = Path(workdir or tempfile.mkdtemp(prefix="gl-regression-"))
     try:
         game = walk.Game(driver.Driver(folder / "game"), folder)
-        ids = [c.id for c in rehearsal.checklist() if c.id in walk.STEPS or c.id in walk.LIVE]
-        return walk.walk(ids, game, ai)
+        return walk.walk([c.id for c in rehearsal.checklist()], game, ai)
     finally:
         if not workdir:
             shutil.rmtree(str(folder), ignore_errors=True)
@@ -55,7 +55,11 @@ def main(argv=None):
     if stale:
         print("The copies are not as in shared/. Run python shared/build.py first:\n" + "\n".join(stale))
         return 1
-    _, walk, _ = _load(args.tool)
+    _, walk, rehearsal = _load(args.tool)
+    problems = walk.coverage([c.id for c in rehearsal.checklist()], walk.STEPS, walk.LIVE, walk.MANUAL)
+    if problems:
+        print("\n".join(problems))
+        return 1
     workdir = tempfile.mkdtemp(prefix="gl-regression-") if args.keep else None
     rows = run_suite(args.tool, workdir=workdir)
     print(walk.report(rows))

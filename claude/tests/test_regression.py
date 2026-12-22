@@ -12,6 +12,8 @@ REPO = Path(__file__).resolve().parent.parent.parent
 sys.path[1:1] = [str(REPO / "shared"), str(REPO / "shared" / "regression")]
 
 import run  # noqa: E402
+import walk  # noqa: E402
+from gl import rehearsal  # noqa: E402
 
 FIRST = ["status-line", "resume-half", "resume-closed", "edit-locked", "build-owners-turn", "finish-early",
          "start-early"]
@@ -38,6 +40,19 @@ class SuiteTests(unittest.TestCase):
                 self.assertEqual(self.outcomes()["resume-half"][0], "passed")
             finally:
                 os.chdir(before)
+
+    def test_every_line_without_ai_passes(self):
+        got = run.run_suite()
+        self.assertEqual(len(got), 22)
+        self.assertEqual([(r.id, r.note) for r in got if r.outcome == "failed"], [])
+        self.assertEqual([r.id for r in got if r.outcome == "needs --ai"], ["ask-todo"])
+
+    def test_the_scenarios_and_the_checklist_fit(self):
+        run._load("claude")
+        ids = [c.id for c in rehearsal.checklist()]
+        self.assertEqual(walk.coverage(ids, walk.STEPS, walk.LIVE, walk.MANUAL), [])
+        self.assertIn("new-feature has no scenario and is not marked manual",
+                      walk.coverage(ids + ["new-feature"], walk.STEPS, walk.LIVE, walk.MANUAL))
 
 
 if __name__ == "__main__":
