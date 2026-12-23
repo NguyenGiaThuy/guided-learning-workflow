@@ -18,7 +18,7 @@ from gl import commands, hooks, markdown, plan, project, rehearsal, render, scan
 
 ROOT = Path(__file__).resolve().parent.parent
 DESIGN = (ROOT / "docs" / "design.md").read_text(encoding="utf-8")
-LEARNING = Path(".claude") / "learning"
+LEARNING = Path(".guided-learning")
 ON, OFF = '{"rehearsal": true}', '{"rehearsal": false}'
 
 
@@ -53,14 +53,14 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(os.path.realpath(tempfile.mkdtemp()))
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.root = self.tmp / "game"
+        self.root = self.tmp / "project"
         self.fake = self.root / LEARNING / "rehearsal"
         self.saved = 1000
         self.session = "s1"
         helpers.make_project(
-            self.root, files={"src/Moth.cs": shell(["1.1", "1.2"]), "src/Other.cs": "class O {}\n"},
-            phases={2: {"state": {"status": "build", "turn": "owner", "part": 0, "locked": ["src/Moth.cs"],
-                                  "results": {"Unit": suite_result({"MothTests.Turns": "failed"})}},
+            self.root, files={"src/Worker.cs": shell(["1.1", "1.2"]), "src/Other.cs": "class O {}\n"},
+            phases={2: {"state": {"status": "build", "turn": "owner", "part": 0, "locked": ["src/Worker.cs"],
+                                  "results": {"Unit": suite_result({"WorkerTests.Picks": "failed"})}},
                         "plan": full_plan(), "md": FULL_MD}})
 
     def switch(self, text):
@@ -87,10 +87,10 @@ class Base(unittest.TestCase):
 
     def mark(self):
         """Change the fake project, to see whether it is made again."""
-        (self.fake / "src" / "Moth.cs").write_text("changed\n", encoding="utf-8")
+        (self.fake / "src" / "Worker.cs").write_text("changed\n", encoding="utf-8")
 
     def restarted(self):
-        return (self.fake / "src" / "Moth.cs").read_text(encoding="utf-8") != "changed\n"
+        return (self.fake / "src" / "Worker.cs").read_text(encoding="utf-8") != "changed\n"
 
     def ticks(self):
         return set(rehearsal.ticks(self.found()))
@@ -121,10 +121,10 @@ class Base(unittest.TestCase):
 class WordsTests(Base):
     def test_real_words_in_the_lines_about_the_real_project(self):
         helpers.write_json(self.root / LEARNING / "project.json",
-                           dict(helpers.PROJECT_JSON, words={"project": "app", "targets": "performance"}))
+                           dict(helpers.PROJECT_JSON, words={"project": "app", "targets": "quality"}))
         found = self.on()
         self.assertTrue(rehearsal.rules(found).endswith("leave the real app alone."))
-        self.assertEqual(found.active.words, texts.DEFAULT_WORDS)   # the fake project is a game
+        self.assertEqual(found.active.words, texts.DEFAULT_WORDS)   # the fake project is a project
         blocked, text = self.prompt("/finish-phase 2")
         self.assertTrue(blocked)
         self.assertIn(texts.rehearsal_short(render.run_number(found), found.words), text)
@@ -188,7 +188,7 @@ class TemplateTests(Base):
         self.assertEqual((st.problems, st.wrong_branch, st.plan_changed, st.lost_todos), ([], None, False, []))
         self.assertEqual((st.targets_met, st.targets_total), (0, 3))
         self.assertEqual([(s.name, s.status, s.tests_passed, s.tests_total) for s in st.scripts],
-                         [("Moth", "in progress", 2, 3), ("Lantern", "not started", 0, 2)])
+                         [("Worker", "in progress", 2, 3), ("Queue", "not started", 0, 2)])
         self.assertEqual(len(store.read(active.plan_path(2))["concepts"]), 2)
 
     def test_phases_are_as_the_script_leaves_them(self):
@@ -373,7 +373,7 @@ class RestartTests(Base):
             real, gone = getattr(os, name), []
 
             def vanish(path, *args, **more):
-                if os.fspath(path).endswith("Keeper.cs") and not gone:
+                if os.fspath(path).endswith("Importer.cs") and not gone:
                     gone.append(path)
                     os.remove(path)
                 return real(path, *args, **more)
@@ -382,7 +382,7 @@ class RestartTests(Base):
             with mock.patch.object(os, name, side_effect=vanish):
                 self.look()
             self.assertEqual(len(gone), 1, name)
-            self.assertTrue((self.fake / "src" / "Keeper.cs").is_file())
+            self.assertTrue((self.fake / "src" / "Importer.cs").is_file())
 
     def test_run_numbers_go_on_when_local_was_deleted(self):
         self.on()
@@ -402,7 +402,7 @@ class RestartTests(Base):
 
 
 class SafetyTests(Base):
-    """Only <root>/.claude/learning/rehearsal is ever emptied."""
+    """Only <root>/.guided-learning/rehearsal is ever emptied."""
 
     def valuable(self):
         folder = self.tmp / "valuable"
@@ -481,12 +481,12 @@ class SafetyTests(Base):
         self.assertFalse(os.path.lexists(str(self.fake / "linked")))
         self.assertFalse(os.path.lexists(str(self.fake / "src" / "linked")))
         self.intact(folder)
-        self.assertTrue((self.root / "src" / "Moth.cs").is_file())
+        self.assertTrue((self.root / "src" / "Worker.cs").is_file())
 
     def test_real_folders_inside_are_refused(self):
         kept = self.fake / "src" / "Real.cs"
-        for settings in ({"code": [".claude/learning/rehearsal/src"]}, {"code": [".claude/learning/rehearsal"]},
-                         {"docs": ".claude/learning/rehearsal/Docs"}):
+        for settings in ({"code": [".guided-learning/rehearsal/src"]}, {"code": [".guided-learning/rehearsal"]},
+                         {"docs": ".guided-learning/rehearsal/Docs"}):
             kept.parent.mkdir(parents=True, exist_ok=True)
             kept.write_text("real", encoding="utf-8")
             helpers.write_json(self.root / LEARNING / "project.json", dict(helpers.PROJECT_JSON, **settings))
@@ -529,11 +529,11 @@ class SafetyTests(Base):
         self.assertFalse(self.restarted())
         self.assertEqual(self.seen()["run"], 1)
 
-    def test_code_folder_of_the_whole_game_leaves_out_the_rehearsal(self):
+    def test_code_folder_of_the_whole_project_leaves_out_the_rehearsal(self):
         """The setting "." is allowed, so the fake code lies below a real code folder."""
         helpers.write_json(self.root / LEARNING / "project.json", dict(helpers.PROJECT_JSON, code=["."]))
         found = self.found()
-        marked = ["MothTests.Rests"]
+        marked = ["WorkerTests.Pauses"]
         before = (scan.todos_in_code(found), scan.owner_marks(found, marked), scan.last_code_change(found))
         self.on()
         self.assertEqual((scan.todos_in_code(found), scan.owner_marks(found, marked), scan.last_code_change(found)), before)
@@ -573,48 +573,48 @@ class SimulationTests(Base):
             self.assertNotIn("Error", out)
 
     def test_fail_after_a_removed_todo(self):
-        self.cut("src/Moth.cs", "TODO(owner 1.3)")
+        self.cut("src/Worker.cs", "TODO(owner 1.3)")
         self.assertEqual(self.compute().scripts[0].status, "unknown")
         self.assertEqual(self.cli("rehearse", "fail")[0], 0)
-        moth = self.compute().scripts[0]
-        self.assertEqual((moth.status, moth.todos_left), ("in progress", []))
-        self.assertEqual(moth.failing, ["MothTests.Turns", "MothTests.Chases", "MothTests.Rests"])
+        worker = self.compute().scripts[0]
+        self.assertEqual((worker.status, worker.todos_left), ("in progress", []))
+        self.assertEqual(worker.failing, ["WorkerTests.Picks", "WorkerTests.Drains", "WorkerTests.Pauses"])
         self.assertEqual(self.cli("rehearse", "pass")[0], 0)
         st = self.compute()
         self.assertEqual((st.scripts[0].status, st.turn, st.part), ("done", "ai", 1))
 
     def test_fail_keeps_a_done_script(self):
-        self.cut("src/Moth.cs", "TODO(owner 1.3)")
+        self.cut("src/Worker.cs", "TODO(owner 1.3)")
         self.cli("rehearse", "pass")
-        self.cut("src/Lantern.cs", "nothing at all")   # a save makes the results old
-        os.utime(str(self.fake / "src" / "Lantern.cs"), (time.time() + 60, time.time() + 60))
+        self.cut("src/Queue.cs", "nothing at all")   # a save makes the results old
+        os.utime(str(self.fake / "src" / "Queue.cs"), (time.time() + 60, time.time() + 60))
         self.assertEqual(self.compute().scripts[0].status, "unknown")
         self.cli("rehearse", "fail")
         self.assertEqual(self.compute().scripts[0].status, "done")
         tests = store.read(self.active().state_path(2))["results"]["Unit"]["tests"]
-        self.assertEqual(tests, {"KeeperTests.Walks": "passed", "MothTests.Turns": "passed",
-                                 "MothTests.Chases": "passed", "MothTests.Rests": "passed",
-                                 "LanternTests.Burns": "failed", "LanternTests.Shines": "failed"})
+        self.assertEqual(tests, {"ImporterTests.Imports": "passed", "WorkerTests.Picks": "passed",
+                                 "WorkerTests.Drains": "passed", "WorkerTests.Pauses": "passed",
+                                 "QueueTests.Spends": "failed", "QueueTests.Ranks": "failed"})
 
     def test_pass_notes_that_the_tuning_is_reached(self):
-        self.cut("src/Moth.cs", "TODO(owner")
+        self.cut("src/Worker.cs", "TODO(owner")
         self.cli("rehearse", "pass")   # part 2 is not handed over yet
         self.assertNotIn("reached", store.read(self.active().state_path(2)))
         self.active().update_state(2, lambda d: d.update(part=1, turn="owner"))
-        self.cut("src/Lantern.cs", "TODO(owner")
+        self.cut("src/Queue.cs", "TODO(owner")
         self.cli("rehearse", "pass")
         self.assertEqual(store.read(self.active().state_path(2))["reached"], "tune")
-        for name in ("Moth", "Lantern"):   # an edit while tuning
+        for name in ("Worker", "Queue"):   # an edit while tuning
             os.utime(str(self.fake / "src" / (name + ".cs")), (time.time() + 60,) * 2)
         st = self.compute()
         self.assertEqual((st.status, st.scripts[0].status), ("tune", "unknown"))
-        moth = self.fake / "src" / "Moth.cs"
-        text = moth.read_bytes()
-        moth.write_bytes(text + b"// TODO(owner 1.3) once more\n")
+        worker = self.fake / "src" / "Worker.cs"
+        text = worker.read_bytes()
+        worker.write_bytes(text + b"// TODO(owner 1.3) once more\n")
         self.cli("rehearse", "fail")
         self.assertNotIn("reached", store.read(self.active().state_path(2)))
-        moth.write_bytes(text)
-        os.utime(str(moth), (time.time() + 120,) * 2)   # saved: the failure is old
+        worker.write_bytes(text)
+        os.utime(str(worker), (time.time() + 120,) * 2)   # saved: the failure is old
         self.assertEqual(self.compute().status, "build")
         self.cli("rehearse", "pass")
         self.assertEqual(store.read(self.active().state_path(2))["reached"], "tune")
@@ -693,7 +693,7 @@ class SimulationTests(Base):
     def test_the_text_names_the_folder_and_the_simulation(self):
         text = self.prompt("/summarize-phase 2")[1]
         self.assertTrue(text.startswith("REHEARSAL run 1"))
-        self.assertIn(".claude/learning/rehearsal", text)
+        self.assertIn(".guided-learning/rehearsal", text)
         self.assertIn("run.sh\" rehearse", text)
         self.assertIn("2 of 5 TODOs done", text)
         self.assertTrue(text.endswith(texts.next_line("summarize-phase", 2)))
@@ -708,7 +708,7 @@ class SimulationTests(Base):
         self.switch(ON)
         helpers.set_switch(self.root, ON + "\n")
         out = self.call("PostToolUse", tool_name="Bash", tool_input={}, tool_use_id="t")
-        self.assertEqual(out["systemMessage"], texts.files_changed_owner([".claude/learning/config.json"]))
+        self.assertEqual(out["systemMessage"], texts.files_changed_owner([".guided-learning/config.json"]))
 
     def test_reports_are_guarded(self):
         path = self.root / LEARNING / "rehearsal-reports" / "run-1.md"
@@ -760,7 +760,7 @@ class ReportTests(Base):
 
     def test_resumed_means_the_same_state(self):
         self.prompt("/summarize-phase 2")
-        path = self.fake / "src" / "Moth.cs"
+        path = self.fake / "src" / "Worker.cs"
         shown = path.read_bytes()
         path.write_bytes(shown.replace(b"TODO(owner 1.3)", b"done"))
         self.session = "s2"
@@ -819,7 +819,7 @@ class ReportTests(Base):
                 self.assertIn("disk full", text)
         with mock.patch.object(rehearsal, "tick", side_effect=OSError("disk full")):
             self.assertIn("owner's turn", self.prompt("/build-phase 2")[1])
-            denied = self.edit(self.fake / "src" / "Moth.cs")["hookSpecificOutput"]
+            denied = self.edit(self.fake / "src" / "Worker.cs")["hookSpecificOutput"]
             self.assertIn("is locked", denied["permissionDecisionReason"])
             self.assertIn("disk full", denied["permissionDecisionReason"])
 
@@ -828,7 +828,7 @@ class ReportTests(Base):
         self.assertEqual(self.ticks(), set())
 
     def test_an_edit_of_the_real_project_ticks_nothing(self):
-        self.assertIsNotNone(self.edit(self.root / "src" / "Moth.cs"))
+        self.assertIsNotNone(self.edit(self.root / "src" / "Worker.cs"))
         self.assertEqual(self.ticks(), set())
 
     def test_a_new_chat_is_another_session(self):
@@ -923,30 +923,30 @@ class FullRunTests(Base):
         self.accepted("/summarize-phase 2", "2 of 5 TODOs done", "next: TODO 1.3")
         self.session = "s2"
         self.accepted("/summarize-phase 2")
-        self.assertIsNotNone(self.edit(self.fake / "src" / "Moth.cs"))
+        self.assertIsNotNone(self.edit(self.fake / "src" / "Worker.cs"))
         self.blocked("/build-phase 2", "owner's turn")
         self.blocked(fin, "cannot be closed")
         self.blocked(start, "not finished")
         self.run_cli("rehearse", "branch")
         self.accepted("/summarize-phase 2", "main")
         self.run_cli("rehearse", "branch", "stage-2")
-        self.cut("src/Moth.cs", "TODO(owner 1.3)")
+        self.cut("src/Worker.cs", "TODO(owner 1.3)")
         self.run_cli("rehearse", "fail")
-        self.accepted("/summarize-phase 2", "in progress", "failing: MothTests.Turns")
-        self.cut("src/Tests/MothTests.cs", "[Explicit")
+        self.accepted("/summarize-phase 2", "in progress", "failing: WorkerTests.Picks")
+        self.cut("src/Tests/WorkerTests.cs", "[Explicit")
         self.run_cli("rehearse", "pass")
         self.accepted("/build-phase 2", "part 2 of 2", "1. [open]")
         self.run_cli("log", "task", "part=2", "index=1", "phase=2")
         self.session = "s3"
         self.accepted("/build-phase 2", "1. [done]", "2. [open] Ask the owner")
-        lantern = (self.fake / "src" / "Lantern.cs").read_bytes()
-        self.cut("src/Lantern.cs", "TODO(owner 2.2)")
+        queue = (self.fake / "src" / "Queue.cs").read_bytes()
+        self.cut("src/Queue.cs", "TODO(owner 2.2)")
         self.run_cli("rehearse", "fail")
         self.run_cli("log", "task", "part=2", "index=2", "phase=2")   # the owner answered
         code, out = self.cli("hand-over", "2")
         self.assertEqual((code, out.count("  - ")), (1, 1), out)   # nothing but the TODO is missing
         self.assertIn("TODO(owner 2.2)", out)
-        (self.fake / "src" / "Lantern.cs").write_bytes(lantern)
+        (self.fake / "src" / "Queue.cs").write_bytes(queue)
         self.run_cli("rehearse", "fail")
         self.assertIn("part 2 handed over. Your turn: 1 script, 2 TODOs.", self.run_cli("hand-over", "2"))
         self.finish(fin)
@@ -955,7 +955,7 @@ class FullRunTests(Base):
         self.session = "s5"
         self.accepted(start, "Planning would start here")
         self.blocked("/build-phase 3", "not approved")
-        self.assertIn("still being planned", self.edit(self.fake / "src" / "Lantern.cs")[
+        self.assertIn("still being planned", self.edit(self.fake / "src" / "Queue.cs")[
             "hookSpecificOutput"]["permissionDecisionReason"])
         shown = self.accepted(skip, texts.skipped_text(3, "trying it out"),
                               "Phase 4: ", "Planning would start here", texts.CARRIED_HEADING,
@@ -963,21 +963,21 @@ class FullRunTests(Base):
         self.assertNotIn("run.sh", shown)
 
     def finish(self, command="/finish-phase 2"):
-        self.cut("src/Lantern.cs", "TODO(owner")
-        self.cut("src/Tests/LanternTests.cs", "[Explicit")
+        self.cut("src/Queue.cs", "TODO(owner")
+        self.cut("src/Tests/QueueTests.cs", "[Explicit")
         self.run_cli("rehearse", "pass")
         self.session = "s4"
-        self.accepted("/summarize-phase 2", "Phase 2 - tune", "Target nights")
-        for target, value in (("nights", 4), ("oil", 20), ("escapes", 30)):
+        self.accepted("/summarize-phase 2", "Phase 2 - tune", "Target throughput")
+        for target, value in (("throughput", 4), ("credit", 20), ("idle", 30)):
             self.run_cli("log", "measure", "target=" + target, "value=%d" % value, "phase=2")
         active = self.found().active
         text = active.md_path(2).read_text(encoding="utf-8")
         text = text.replace("## Concept summary\n", "### q1\nnearest\n\n### q2\nless far away\n\n## Concept summary\n\n"
-                            "### Enemy AI\nstates\n\n### Light and resources\nfalloff\n")
+                            "### Worker states\nstates\n\n### Priority and credit\nfalloff\n")
         text = text.replace("## Lessons\n", "## Lessons\n- a\n- b\n- c\n")
-        text = text.replace("Surprised me:", "Surprised me: oil").replace("Differently:", "Differently: plan")
+        text = text.replace("Surprised me:", "Surprised me: credit").replace("Differently:", "Differently: plan")
         store.write_text(active.md_path(2), text)
-        for concept in ("ai", "light"):
+        for concept in ("states", "priority"):
             self.run_cli("log", "rating", "concept=" + concept, "rating=with help", "phase=2")
         shown = self.accepted(command)
         closing = commands.closing_text(active, 2)

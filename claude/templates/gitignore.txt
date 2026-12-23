@@ -1,4 +1,4 @@
-.claude/learning/config.json
-.claude/learning/local/
-.claude/learning/rehearsal/
-.claude/learning/rehearsal-reports/
+.guided-learning/config.json
+.guided-learning/local/
+.guided-learning/rehearsal/
+.guided-learning/rehearsal-reports/

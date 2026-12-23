@@ -28,7 +28,7 @@ def compute(project, n):
     return {
         "build": {"passing": passing, "total": len(plan.get("scripts", [])), "help": levels},
         "predict": {"right": sum(1 for e in tweaks if e.get("right") is True), "total": len(tweaks)},
-        "balance": {"met": state.targets_met(plan, log)[0], "total": len(plan.get("targets", []))},
+        "targets": {"met": state.targets_met(plan, log)[0], "total": len(plan.get("targets", []))},
         "explain": {c.get("name", ""): rated.get(str(c.get("id")), texts.NOT_RATED)
                     for c in plan.get("concepts", [])},
         "process": {"surprised": md.surprised, "differently": md.differently},
@@ -47,18 +47,18 @@ def render(project, n):
     card, before = compute(project, n), _previous(project, n)
 
     def trend(line, key, a, b):
-        if key in ("predict", "balance") and before and not (before["balance"]["total"] or before["predict"]["total"]):
+        if key in ("predict", "targets") and before and not (before["targets"]["total"] or before["predict"]["total"]):
             return line   # the phase before had no tuning: nothing to compare with
         return line if before is None else "%s %s" % (line, texts.last_phase("%d/%d" % (before[key][a], before[key][b])))
 
-    b, p, bal = card["build"], card["predict"], card["balance"]
+    b, p, bal = card["build"], card["predict"], card["targets"]
     tuned = bal["total"] or p["total"]   # a phase without targets and without tweaks had no tuning
     return "\n".join([
         texts.scorecard_heading(n),
         trend(texts.score_build(b["passing"], b["total"], b["help"]), "build", "passing", "total"),
     ] + ([
         trend(texts.score_predict(p["right"], p["total"]), "predict", "right", "total"),
-        trend(texts.score_balance(bal["met"], bal["total"], project.words), "balance", "met", "total"),
+        trend(texts.score_targets(bal["met"], bal["total"], project.words), "targets", "met", "total"),
     ] if tuned else []) + [
         texts.score_explain(card["explain"]),
         texts.score_process(card["process"]["surprised"], card["process"]["differently"]),

@@ -5,7 +5,7 @@ from pathlib import Path
 from . import settings as checks
 from . import store, texts
 
-LEARNING = Path(".claude") / "learning"
+LEARNING = Path(".guided-learning")
 OPEN = "open.json"
 SESSIONS = "sessions.json"   # ids of the chats in which SessionStart ran
 SESSIONS_KEPT = 50
@@ -31,10 +31,10 @@ def inside(target, folder):
 
 
 def is_rehearsal_folder(folder):
-    """True for a folder .claude/learning/rehearsal, by its name."""
+    """True for a folder .guided-learning/rehearsal, by its name."""
     p = Path(folder)
-    names = [os.path.normcase(x) for x in (p.parent.parent.name, p.parent.name, p.name)]
-    return names == [".claude", "learning", "rehearsal"]
+    names = [os.path.normcase(x) for x in (p.parent.name, p.name)]
+    return names == [".guided-learning", "rehearsal"]
 
 
 def _read_switch(root):
@@ -234,7 +234,7 @@ class Project:
 
 
 def find(cwd):
-    """Walk up from cwd to a folder with .claude/learning/project.json; None if there is none.
+    """Walk up from cwd to a folder with .guided-learning/project.json; None if there is none.
 
     A rehearsal folder is skipped, so a cwd inside it yields the real parent project.
     Raises store.BadJson if project.json is broken or its settings cannot be used.

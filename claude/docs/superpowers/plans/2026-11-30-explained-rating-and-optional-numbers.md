@@ -144,8 +144,8 @@ Expected: OK (including `test_skills.test_descriptions_and_hints_match` and `tes
 `tests/test_markdown.py`:
 ```python
 def test_explained_text_after_the_marker(self):
-    md = markdown.PhaseFile("## Answers\n\n### q1\nno idea\nAfter a hint: still no\nAfter the explanation: the moth goes to the nearest lamp\n")
-    self.assertEqual(md.explained("q1"), "the moth goes to the nearest lamp")
+    md = markdown.PhaseFile("## Answers\n\n### q1\nno idea\nAfter a hint: still no\nAfter the explanation: the worker goes to the shortest queue\n")
+    self.assertEqual(md.explained("q1"), "the worker goes to the shortest queue")
     self.assertEqual(markdown.PhaseFile("## Answers\n\n### q1\nAfter the explanation:\nnext line\n").explained("q1"), "next line")
 
 def test_explained_needs_text_after_the_marker(self):
@@ -157,21 +157,21 @@ def test_explained_needs_text_after_the_marker(self):
 
 `tests/test_commands.py` FinishTests (use `self.alone`, `self.md`, `self.LOG`):
 ```python
-EXPLAINED = [{"kind": "measure", "target": "wins", "value": 50}, {"kind": "rating", "concept": "ai", "rating": "explained"}]
+EXPLAINED = [{"kind": "measure", "target": "jobs", "value": 50}, {"kind": "rating", "concept": "ai", "rating": "explained"}]
 
 def test_explained_with_a_restatement_finishes(self):
-    self.ready({"log": self.EXPLAINED}, md=self.md("It takes the nearest lamp in range.",
-               "I don't know.\nAfter the explanation: it takes the nearest lamp in range."))
+    self.ready({"log": self.EXPLAINED}, md=self.md("It takes the shortest queue within the limit.",
+               "I don't know.\nAfter the explanation: it takes the shortest queue within the limit."))
     self.accepted("finish", "2")
 
 def test_explained_without_a_restatement(self):
-    self.alone(texts.explanation_missing("Enemy AI"), {"log": self.EXPLAINED})
+    self.alone(texts.explanation_missing("Worker states"), {"log": self.EXPLAINED})
 ```
 `test_last_rating_is_cant_yet` stays as it is.
 
 StartTests: next to `test_done_previous_carries_weak_concepts_and_differently`, the same with `"rating": "explained"` gives the same `carried` list.
 
-`tests/test_scorecard.py`: a done phase with the rating `explained` renders `texts.score_explain({"Enemy AI": "explained"})` in its explain row.
+`tests/test_scorecard.py`: a done phase with the rating `explained` renders `texts.score_explain({"Worker states": "explained"})` in its explain row.
 
 - [ ] **Step 2: Run them to see them fail**
 

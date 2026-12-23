@@ -21,7 +21,7 @@ START = "<!-- guided-learning:start -->"
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        self.root = self.tmp / "Lantern Keeper"
+        self.root = self.tmp / "Job Runner"
         self.root.mkdir()
 
     def tearDown(self):
@@ -50,10 +50,10 @@ class ApplyTests(Base):
     def test_setup_writes_the_files(self):
         done = self.apply()
         files = self.files()
-        self.assertEqual(set(files), {".claude/learning/project.json", ".claude/learning/config.json",
+        self.assertEqual(set(files), {".guided-learning/project.json", ".guided-learning/config.json",
                                       "Docs/learning/README.md", ".gitignore"})
-        self.assertEqual(json.loads(files[".claude/learning/project.json"].decode("utf-8")), PROJECT_JSON)
-        self.assertEqual(json.loads(files[".claude/learning/config.json"].decode("utf-8")), {"rehearsal": False})
+        self.assertEqual(json.loads(files[".guided-learning/project.json"].decode("utf-8")), PROJECT_JSON)
+        self.assertEqual(json.loads(files[".guided-learning/config.json"].decode("utf-8")), {"rehearsal": False})
         self.assertEqual(files["Docs/learning/README.md"], (ROOT / "templates" / "README.md").read_bytes())
         self.assertEqual(files[".gitignore"].decode("utf-8").split("\n"), IGNORED + [""])
         for name, raw in files.items():
@@ -67,24 +67,24 @@ class ApplyTests(Base):
         before = self.files()
         done = self.apply(claudeMd=True)
         self.assertEqual(self.files(), before)
-        self.assertIn(texts.setup_kept(".claude/learning/project.json"), done)
+        self.assertIn(texts.setup_kept(".guided-learning/project.json"), done)
         self.assertIn(texts.setup_settings_by_hand(texts.DEFAULT_WORDS), done)
 
     def test_existing_files_are_not_overwritten(self):
         raw = json.dumps(dict(PROJECT_JSON, docs="Notes", background="Java")).encode("utf-8")
-        self.put(".claude/learning/project.json", raw)
-        self.put(".claude/learning/config.json", b'{"rehearsal": true}')
+        self.put(".guided-learning/project.json", raw)
+        self.put(".guided-learning/config.json", b'{"rehearsal": true}')
         self.put("Notes/README.md", b"mine\r\n")
         self.apply()
         files = self.files()
-        self.assertEqual(files[".claude/learning/project.json"], raw)
-        self.assertEqual(files[".claude/learning/config.json"], b'{"rehearsal": true}')
+        self.assertEqual(files[".guided-learning/project.json"], raw)
+        self.assertEqual(files[".guided-learning/config.json"], b'{"rehearsal": true}')
         self.assertEqual(files["Notes/README.md"], b"mine\r\n")
         self.assertNotIn("Docs/learning/README.md", files)
 
     def test_missing_files_of_an_existing_project_are_added(self):
         self.apply()
-        for rel in (".claude/learning/config.json", "Docs/learning/README.md", ".gitignore"):
+        for rel in (".guided-learning/config.json", "Docs/learning/README.md", ".gitignore"):
             (self.root / rel).unlink()
         self.apply()
         self.assertEqual(len(self.files()), 4)
@@ -135,12 +135,12 @@ class ApplyTests(Base):
         self.assertEqual(sorted(lines), sorted(IGNORED))
 
     def test_a_missing_code_folder_is_named(self):
-        done = self.apply({"code": ["src", "game/src"]})
+        done = self.apply({"code": ["src", "project/src"]})
         self.assertIn(texts.setup_no_folder("src"), done)
         (self.root / "src").mkdir()
-        done = self.apply({"code": ["src", "game/src"]})
+        done = self.apply({"code": ["src", "project/src"]})
         self.assertNotIn(texts.setup_no_folder("src"), done)
-        self.assertIn(texts.setup_no_folder("game/src"), done)
+        self.assertIn(texts.setup_no_folder("project/src"), done)
 
     def git(self, *args):
         try:
@@ -153,14 +153,14 @@ class ApplyTests(Base):
         self.git("init", "-q")
         self.put(".gitignore", b"*.log\n")
         self.assertNotIn(texts.setup_ignored(texts.DEFAULT_WORDS), self.apply())
-        for text in (b".claude/\n", b"project.json\n", b".claude/*\n"):
+        for text in (b".guided-learning/\n", b"project.json\n", b".guided-learning/*\n"):
             self.put(".gitignore", text)
             self.assertIn(texts.setup_ignored(texts.DEFAULT_WORDS), self.apply(), text)
-        self.put(".gitignore", b".claude/*\n!.claude/learning/\n")
+        self.put(".gitignore", b".guided-learning/*\n!.guided-learning/project.json\n")
         self.assertNotIn(texts.setup_ignored(texts.DEFAULT_WORDS), self.apply())
 
     def test_without_git_nothing_is_said_about_it(self):
-        self.put(".gitignore", b".claude/\n")
+        self.put(".gitignore", b".guided-learning/\n")
         with mock.patch("subprocess.run", side_effect=FileNotFoundError):
             self.assertNotIn(texts.setup_ignored(texts.DEFAULT_WORDS), self.apply())
 
@@ -190,9 +190,9 @@ class ApplyTests(Base):
 
 class ValidationTests(Base):
     BAD = {
-        "docs": [".claude", ".claude/learning", ".Claude/docs", "", " ", None, 3, "/etc",
+        "docs": [".guided-learning", ".guided-learning/sub", ".Guided-Learning/docs", "", " ", None, 3, "/etc",
                  "C:/x", "../x", "a/../../x", "a\\b", "~/x", ".", "a//b", " a"],
-        "code": ["src", [], [""], [1], None, ["/src"], ["../src"], ["src", "C:\\src"], ["src\\game"]],
+        "code": ["src", [], [""], [1], None, ["/src"], ["../src"], ["src", "C:\\src"], ["src\\project"]],
         "extensions": [".cs", [], ["cs"], ["*.cs"], ["."], [1], None, [". cs"]],
         "ownerMark": ["", "  ", None, 1, "two\nlines"],
         "suites": ["Unit", [], [""], [2], None, ["Unit", "Unit"]],
@@ -213,18 +213,18 @@ class ValidationTests(Base):
     def test_unknown_key_is_refused(self):
         self.assertIn('"ownermark"', self.refused(dict(PROJECT_JSON, ownermark="x")))
 
-    def test_an_unknown_key_of_the_game_is_kept(self):
-        self.put(".claude/learning/project.json", json.dumps(dict(PROJECT_JSON, more=1)).encode("utf-8"))
-        before = self.files()[".claude/learning/project.json"]
+    def test_an_unknown_key_of_the_project_is_kept(self):
+        self.put(".guided-learning/project.json", json.dumps(dict(PROJECT_JSON, more=1)).encode("utf-8"))
+        before = self.files()[".guided-learning/project.json"]
         done = self.apply()
-        self.assertIn(texts.setup_kept(".claude/learning/project.json"), done)
+        self.assertIn(texts.setup_kept(".guided-learning/project.json"), done)
         self.assertIn(texts.unknown_settings(["more"]), done)
-        self.assertEqual(self.files()[".claude/learning/project.json"], before)
+        self.assertEqual(self.files()[".guided-learning/project.json"], before)
         self.assertIn('"more"', self.refused(dict(PROJECT_JSON, more=1)))   # but not in what is given
 
     BAD_OPTIONAL = [{"questions": 0}, {"questions": 21}, {"questions": True}, {"questions": "5"}, {"questions": 2.5},
                     {"tuning": "false"}, {"tuning": 1}, {"tuning": None}, {"words": "app"},
-                    {"words": {"project": "app", "player": "user"}}, {"words": {"project": ""}},
+                    {"words": {"project": "app", "client": "user"}}, {"words": {"project": ""}},
                     {"words": {"project": "a" * 21}}, {"words": {"targets": "two  spaces"}},
                     {"words": {"project": "x\ny"}}, {"words": {"project": 3}}, {"words": {"targets": " app"}},
                     {"words": {"project": "-"}}, {"words": {"project": "--"}}, {"words": {"targets": "web -"}},
@@ -232,7 +232,7 @@ class ValidationTests(Base):
                     {"domain": ""}, {"domain": "x" * 101}, {"domain": "two\nlines"}, {"domain": 5}]
 
     def test_optional_keys_are_known(self):
-        given = dict(PROJECT_JSON, domain="web backend in Go", words={"project": "app", "targets": "performance"},
+        given = dict(PROJECT_JSON, domain="web backend in Go", words={"project": "app", "targets": "quality"},
                      tuning=False)
         self.assertEqual(setup.problems(given), [])
         self.assertEqual(setup.unknown(given), [])
@@ -255,14 +255,14 @@ class ValidationTests(Base):
 
     def test_setup_refuses_a_string_for_tuning_and_takes_all_three(self):
         self.assertIn('"tuning"', self.refused(dict(PROJECT_JSON, tuning="false")))
-        given = dict(PROJECT_JSON, domain="games", words={"project": "game", "targets": "balance"}, tuning=True)
+        given = dict(PROJECT_JSON, domain="web backend", words={"project": "project", "targets": "performance"}, tuning=True)
         self.apply(given)
-        self.assertEqual(store.read(self.root / ".claude" / "learning" / "project.json"), given)
+        self.assertEqual(store.read(self.root / ".guided-learning" / "project.json"), given)
 
     def test_good_values(self):
         for changed in ({"code": ["."]}, {"code": ["Assets/Scripts", "Tests/"]},
                         {"extensions": [".cs", ".blade.php", ".h++"]},
-                        {"docs": "Docs/Lernen \u00fc"}, {"suites": ["EditMode", "PlayMode"]}):
+                        {"docs": "Docs/Lernen \u00fc"}, {"suites": ["Unit", "Integration"]}):
             self.assertEqual(setup.problems(dict(PROJECT_JSON, **changed)), [], changed)
 
     def test_docs_that_is_a_file_is_refused(self):
@@ -270,7 +270,7 @@ class ValidationTests(Base):
         self.assertIn("Docs", self.refused(PROJECT_JSON))
 
     def test_a_file_in_the_way_of_the_learning_folder_is_refused(self):
-        for rel in (".claude", ".claude/learning"):
+        for rel in (".guided-learning",):
             with self.subTest(rel):
                 self.put(rel, b"x")
                 self.assertIn(rel, self.refused(PROJECT_JSON))
@@ -284,9 +284,9 @@ class ValidationTests(Base):
                 (self.root / name).unlink()
 
     def test_a_wrong_project_json_is_refused_and_named(self):
-        self.put(".claude/learning/project.json", b'{"docs": ""}')
+        self.put(".guided-learning/project.json", b'{"docs": ""}')
         self.assertIn("project.json", self.refused(PROJECT_JSON))
-        self.put(".claude/learning/project.json", b"{")
+        self.put(".guided-learning/project.json", b"{")
         with self.assertRaises(store.BadJson):
             setup.apply(self.root, PROJECT_JSON)
         self.assertEqual(len(self.files()), 1)
@@ -320,15 +320,15 @@ class CliTests(Base):
     def test_the_project_json_itself_can_be_given(self):
         self.cli(self.settings())
         (self.root / ".gitignore").unlink()
-        code, out = self.cli(".claude/learning/project.json")
+        code, out = self.cli(".guided-learning/project.json")
         self.assertEqual(code, 0, out)
         self.assertIn(".gitignore", self.files())
 
-    def test_an_unknown_key_of_the_games_own_project_json_is_named(self):
-        self.put(".claude/learning/project.json", json.dumps(dict(PROJECT_JSON, more=1)).encode("utf-8"))
-        own = str(self.root / ".claude" / "learning" / "project.json")
-        for path in (".claude/learning/project.json", own, ".claude/../.claude/learning/project.json"):
-            for rel in (".gitignore", ".claude/learning/config.json"):
+    def test_an_unknown_key_of_the_projects_own_project_json_is_named(self):
+        self.put(".guided-learning/project.json", json.dumps(dict(PROJECT_JSON, more=1)).encode("utf-8"))
+        own = str(self.root / ".guided-learning" / "project.json")
+        for path in (".guided-learning/project.json", own, ".guided-learning/../.guided-learning/project.json"):
+            for rel in (".gitignore", ".guided-learning/config.json"):
                 (self.root / rel).unlink() if (self.root / rel).exists() else None
             code, out = self.cli(path)
             self.assertEqual(code, 0, out)
@@ -337,7 +337,7 @@ class CliTests(Base):
         code, out = self.cli(self.settings(dict(PROJECT_JSON, more=1)))   # a copy is other input
         self.assertEqual(code, 1)
         self.assertIn(texts.setup_unknown("more"), out)
-        self.put(".claude/learning/project.json", json.dumps(dict(PROJECT_JSON, more=1, code="src")).encode("utf-8"))
+        self.put(".guided-learning/project.json", json.dumps(dict(PROJECT_JSON, more=1, code="src")).encode("utf-8"))
         self.assertEqual(self.cli(own)[0], 1)
 
     def test_an_existing_project_names_its_own_next_command(self):
@@ -367,7 +367,7 @@ class CliTests(Base):
                 self.assertNotIn("Error", out)
                 self.assertEqual(self.files(), {})
 
-    def test_a_folder_inside_another_game_is_refused(self):
+    def test_a_folder_inside_another_project_is_refused(self):
         self.cli(self.settings())
         before = self.files()
         sub = self.root / "src"

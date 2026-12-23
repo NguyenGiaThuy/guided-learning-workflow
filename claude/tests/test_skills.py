@@ -221,8 +221,8 @@ class TemplateTests(unittest.TestCase):
 
     def test_gitignore_holds_the_lines_of_the_design(self):
         self.assertEqual(self.read("gitignore.txt"),
-                         ".claude/learning/config.json\n.claude/learning/local/\n"
-                         ".claude/learning/rehearsal/\n.claude/learning/rehearsal-reports/\n")
+                         ".guided-learning/config.json\n.guided-learning/local/\n"
+                         ".guided-learning/rehearsal/\n.guided-learning/rehearsal-reports/\n")
 
     def test_claude_md_section_has_every_superpowers_rule(self):
         text = self.read("claude-md-section.md")
@@ -259,12 +259,12 @@ class FieldTests(unittest.TestCase):
         self.assertEqual(set(example) & {"domain", "words", "tuning", "questions"},
                          {"domain", "words", "tuning", "questions"})
 
-    def test_skills_say_project_not_game(self):
+    def test_skills_use_neutral_words(self):
         places = [SKILLS / d / "SKILL.md" for d in sorted(p.name for p in SKILLS.iterdir())]
         places += [ROOT / "templates" / "README.md", ROOT / "templates" / "claude-md-section.md"]
         for path in places:
             for line in path.read_bytes().decode("utf-8").splitlines():
-                if re.search(r"\bgames?\b", line, re.I) and '"game"' not in line:
+                if re.search(r"\bgames?\b", line, re.I):
                     self.fail("%s: %s" % (path.name, line))
 
     def test_start_phase_targets_follow_tuning(self):
@@ -277,4 +277,4 @@ class FieldTests(unittest.TestCase):
 
     def test_skills_use_the_words_of_the_project(self):
         for name in ("start-phase", "build-phase", "summarize-phase"):
-            self.assertIn("`domain` and `words` of `.claude/learning/project.json`", read(name), name)
+            self.assertIn("`domain` and `words` of `.guided-learning/project.json`", read(name), name)

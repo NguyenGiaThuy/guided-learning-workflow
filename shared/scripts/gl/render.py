@@ -1,5 +1,6 @@
 """Turn a PhaseState into the text the owner reads."""
 from . import markdown, scorecard, settings, store, texts, version
+from .project import LEARNING
 
 
 def _rows(st):
@@ -116,7 +117,7 @@ def status(st):
 def run_number(project):
     """The run of the rehearsal that is going on, 1 if it is not noted."""
     try:
-        run = store.read(project.root / ".claude" / "learning" / "local" / "seen.json").get("run")
+        run = store.read(project.root / LEARNING / "local" / "seen.json").get("run")
     except (store.BadJson, OSError):
         return 1
     return run if isinstance(run, int) and not isinstance(run, bool) and run >= 1 else 1

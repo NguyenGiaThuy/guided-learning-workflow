@@ -1,4 +1,4 @@
-"""/setup-learning: check the settings of a game and write the files of the workflow."""
+"""/setup-learning: check the settings of a project and write the files of the workflow."""
 import os
 import re
 from pathlib import Path
@@ -78,11 +78,11 @@ def _section(text, name="CLAUDE.md"):
 # --- writing -------------------------------------------------------------------------------------
 
 def apply(root, settings, claudeMd=False, agentsMd=False, own=False):
-    """Write what is missing in the game at root; return what was done, as sentences.
+    """Write what is missing in the project at root; return what was done, as sentences.
 
     An existing project.json stays, and its settings count. own: the settings are that file, in which
     an unknown key is only named. All is checked before the first write,
-    and project.json is written last, so a game is set up only when the rest is there.
+    and project.json is written last, so a project is set up only when the rest is there.
     """
     root = Path(root)
     _check(wrong(settings) if own else problems(settings), texts.SETUP_GIVEN)

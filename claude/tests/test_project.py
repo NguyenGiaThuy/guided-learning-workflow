@@ -32,16 +32,16 @@ class ProjectTests(unittest.TestCase):
 
     def test_defaults_without_the_keys(self):
         p = project.find(self.root)
-        self.assertEqual(p.words, texts.Words("game", "balance"))
+        self.assertEqual(p.words, texts.Words("project", "performance"))
         self.assertEqual(p.words, texts.DEFAULT_WORDS)
         self.assertIs(p.tuning, True)
         self.assertIsNone(p.domain)
 
     def test_words_and_tuning_are_read(self):
-        helpers.write_json(self.root / ".claude" / "learning" / "project.json", dict(
+        helpers.write_json(self.root / ".guided-learning" / "project.json", dict(
             helpers.PROJECT_JSON, words={"project": "app"}, tuning=False, domain="web backend in Go"))
         p = project.find(self.root)
-        self.assertEqual(p.words, texts.Words("app", "balance"))
+        self.assertEqual(p.words, texts.Words("app", "performance"))
         self.assertIs(p.tuning, False)
         self.assertEqual(p.domain, "web backend in Go")
 
@@ -71,7 +71,7 @@ class ProjectTests(unittest.TestCase):
             self.assertIs(p.active, p)
 
     def test_switch_that_cannot_be_read_is_off(self):
-        (self.root / ".claude" / "learning" / "config.json").mkdir()
+        (self.root / ".guided-learning" / "config.json").mkdir()
         p = project.find(self.root)
         self.assertFalse(p.rehearsal)
         self.assertIn("config.json", p.problem)
@@ -79,7 +79,7 @@ class ProjectTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "case-insensitive file system")
     def test_rehearsal_folder_name_is_matched_ignoring_case(self):
         helpers.set_switch(self.root, '{"rehearsal": true}')
-        reh = self.root / ".claude" / "learning" / "Rehearsal"
+        reh = self.root / ".guided-learning" / "Rehearsal"
         helpers.make_project(reh, settings={"docs": "docs"})
         self.assertEqual(project.find(reh / "src").root, self.root.resolve())
 
@@ -92,13 +92,13 @@ class ProjectTests(unittest.TestCase):
     def test_switch_on_makes_rehearsal_active(self):
         helpers.set_switch(self.root, '{"rehearsal": true}')
         p = project.find(self.root)
-        want = self.root.resolve() / ".claude" / "learning" / "rehearsal"
+        want = self.root.resolve() / ".guided-learning" / "rehearsal"
         self.assertTrue(p.rehearsal)
         self.assertEqual(p.active.root, want)  # the folder does not exist yet: no crash
 
     def test_rehearsal_project_is_its_own_active_and_found_from_inside(self):
         helpers.set_switch(self.root, '{"rehearsal": true}')
-        reh = self.root / ".claude" / "learning" / "rehearsal"
+        reh = self.root / ".guided-learning" / "rehearsal"
         helpers.make_project(reh, settings={"docs": "docs"})
         p = project.find(reh / "src")
         self.assertEqual(p.root, self.root.resolve())
@@ -109,7 +109,7 @@ class ProjectTests(unittest.TestCase):
         self.assertFalse(a.rehearsal)
 
     def test_bad_project_json_names_file_and_line(self):
-        (self.root / ".claude" / "learning" / "project.json").write_text("{\n\n", encoding="utf-8")
+        (self.root / ".guided-learning" / "project.json").write_text("{\n\n", encoding="utf-8")
         with self.assertRaises(store.BadJson) as cm:
             project.find(self.root)
         self.assertIn("project.json", str(cm.exception))
@@ -118,7 +118,7 @@ class ProjectTests(unittest.TestCase):
            "ownerMark": ["", 5], "suites": ["Unit", []], "background": [None]}
 
     def test_wrong_settings_are_an_error_that_names_file_and_key(self):
-        pj = self.root / ".claude" / "learning" / "project.json"
+        pj = self.root / ".guided-learning" / "project.json"
         for key, values in self.BAD.items():
             for value in values:
                 if (key, value) == ("docs", "Docs"):
@@ -135,7 +135,7 @@ class ProjectTests(unittest.TestCase):
             self.assertIn(texts.setup_key("code", False, texts.DEFAULT_WORDS), str(cm.exception))
 
     def test_an_unknown_key_is_a_warning_in_the_status_line(self):
-        pj = self.root / ".claude" / "learning" / "project.json"
+        pj = self.root / ".guided-learning" / "project.json"
         helpers.write_json(pj, dict(helpers.PROJECT_JSON, **{"codes": ["src"], "two\nlines \u00fc": 1, "": None}))
         found = project.find(self.root)
         self.assertEqual(found.settings["code"], ["src"])
@@ -149,7 +149,7 @@ class ProjectTests(unittest.TestCase):
         self.assertNotIn("setting", render.one_line(project.find(self.root)))
 
     def test_unknown_keys_are_one_short_sentence(self):
-        pj = self.root / ".claude" / "learning" / "project.json"
+        pj = self.root / ".guided-learning" / "project.json"
         helpers.write_json(pj, dict(helpers.PROJECT_JSON, **{"k%d%s" % (i, "x" * 500): 1 for i in range(50)}))
         line = render.one_line(project.find(self.root))
         self.assertLess(len(line), 300)
@@ -160,7 +160,7 @@ class ProjectTests(unittest.TestCase):
 
     def test_a_misspelled_required_key_is_still_an_error(self):
         data = {k: v for k, v in helpers.PROJECT_JSON.items() if k != "code"}
-        helpers.write_json(self.root / ".claude" / "learning" / "project.json", dict(data, codes=["src"]))
+        helpers.write_json(self.root / ".guided-learning" / "project.json", dict(data, codes=["src"]))
         with self.assertRaises(project.BadSettings) as cm:
             project.find(self.root)
         self.assertIn(texts.setup_key("code", False, texts.DEFAULT_WORDS), str(cm.exception))
@@ -168,26 +168,26 @@ class ProjectTests(unittest.TestCase):
 
     def test_an_unknown_key_of_the_rehearsal_is_no_error(self):
         helpers.set_switch(self.root, '{"rehearsal": true}')
-        reh = self.root / ".claude" / "learning" / "rehearsal"
+        reh = self.root / ".guided-learning" / "rehearsal"
         helpers.make_project(reh, settings={"more": 1})
         self.assertEqual(project.find(self.root).active.settings["code"], ["src"])
 
     def test_wrong_settings_of_the_rehearsal_are_an_error(self):
         helpers.set_switch(self.root, '{"rehearsal": true}')
-        reh = self.root / ".claude" / "learning" / "rehearsal"
+        reh = self.root / ".guided-learning" / "rehearsal"
         helpers.make_project(reh)
-        helpers.write_json(reh / ".claude" / "learning" / "project.json", dict(helpers.PROJECT_JSON, code="src"))
+        helpers.write_json(reh / ".guided-learning" / "project.json", dict(helpers.PROJECT_JSON, code="src"))
         found = project.find(self.root)
         with self.assertRaises(store.BadJson):
             found.active
 
     def test_a_missing_code_folder_is_in_the_status_line(self):
         self.assertNotIn("does not exist", render.one_line(project.find(self.root)))
-        pj = self.root / ".claude" / "learning" / "project.json"
-        helpers.write_json(pj, dict(helpers.PROJECT_JSON, code=["src", "Src2", "game/code"]))
+        pj = self.root / ".guided-learning" / "project.json"
+        helpers.write_json(pj, dict(helpers.PROJECT_JSON, code=["src", "Src2", "project/code"]))
         line = render.one_line(project.find(self.root))
         self.assertTrue(line.startswith("Learning hooks: on ("), line)
-        for folder in ("Src2", "game/code"):
+        for folder in ("Src2", "project/code"):
             self.assertIn(texts.setup_no_folder(folder), line)
         self.assertNotIn(texts.setup_no_folder("src"), line)
         self.assertNotIn("\n", line)

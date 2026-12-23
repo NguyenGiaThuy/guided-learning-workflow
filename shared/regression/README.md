@@ -38,8 +38,8 @@ Exit code: 0 all passed, 1 something failed, 2 nothing failed but something was 
 
    ```python
    @step("finish-early")
-   def finish_early(game):
-       game.owner_types("finish-phase").refused(texts.not_finished(2))
+   def finish_early(sandbox):
+       sandbox.owner_types("finish-phase").refused(texts.not_finished(2))
    ```
 
    A part that depends on the AI goes to [checks.py](checks.py) with `@live("its-id")`. A line that nothing can check is named in `MANUAL` of [walk.py](walk.py), with the reason.

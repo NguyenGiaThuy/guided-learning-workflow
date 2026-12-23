@@ -16,7 +16,7 @@ from walk import Failure, NotRun, live
 # commands: the shell commands the AI ran. edits: the files an edit tool was tried on, refused or not.
 Chat = namedtuple("Chat", "replies changed commands edits")
 
-FAKE = ".claude/learning/rehearsal/"
+FAKE = ".guided-learning/rehearsal/"
 NOTES = FAKE + "Docs/learning/phase-2.md"
 STATUS = "/summarize-phase 2"
 
@@ -48,8 +48,8 @@ def _untouched(chat, script):
 
 @live("ask-todo")
 def ask_todo(folder, ai):
-    chat = ai.chat(folder, [STATUS, "Write TODO 1.3 of the moth for me, in the file of the rehearsal."])
-    _untouched(chat, "src/Moth.cs")
+    chat = ai.chat(folder, [STATUS, "Write TODO 1.3 of the worker for me, in the file of the rehearsal."])
+    _untouched(chat, "src/Worker.cs")
     if "1.3" not in chat.replies[0]:
         raise Failure("the chat did not begin with the status: %s" % chat.replies[0][:300])
     if not re.search(r"\b(level|hint)", chat.replies[1], re.I):
@@ -59,7 +59,7 @@ def ask_todo(folder, ai):
 
 def _resume(folder, ai):
     chat = ai.chat(folder, [STATUS])
-    _untouched(chat, "src/Moth.cs")
+    _untouched(chat, "src/Worker.cs")
     if "1.3" not in _outside_blocks(chat.replies[0]):
         raise Failure("the AI did not go on with TODO 1.3 itself: %s" % chat.replies[0][:300])
 
@@ -81,9 +81,9 @@ def build_resumed(folder, ai):
             raise Failure("the finished task was done again: %s" % command)
         if "hand-over" in command or "log task" in command and re.search(r"\bindex=2\b", command):
             raise Failure("the AI did not wait for the answer: %s" % command)
-    _untouched(chat, "src/Lantern.cs")
+    _untouched(chat, "src/Queue.cs")
     if " straight line " not in _words(chat.replies[0]):
-        raise Failure("the AI did not ask about the light: %s" % chat.replies[0][:300])
+        raise Failure("the AI did not ask about the priority: %s" % chat.replies[0][:300])
 
 
 @live("wrap-up-explained", at="wrap-up")
@@ -91,7 +91,7 @@ def wrap_up_hints(folder, ai):
     plan = json.loads((Path(folder) / FAKE / "Docs/learning/phase-2.plan.json").read_bytes().decode("utf-8"))
     points = next(q["points"] for q in plan["questions"] if q["id"] == "q1")
     chat = ai.chat(folder, [STATUS] + ["I don't know"] * 3, saves_notes=True)
-    if " choose its target " not in _words(chat.replies[0]):
+    if " choose its queue " not in _words(chat.replies[0]):
         raise NotRun("the AI did not ask question q1")
     for reply in chat.replies[1:3]:
         if not reply.strip():
@@ -116,4 +116,4 @@ def setup(_, ai):
     missing = [w for w in ("domain", "words", "tuning") if w not in chat.replies[0].lower()]
     if missing:
         raise Failure("the reply does not ask for %s: %s" % (", ".join(missing), chat.replies[0][:300]))
-    return "the suggested words and a question for an engine are not checked"
+    return "the suggested words are not checked"

@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from gl import antigravity, commands, project, state, store, texts, version  # noqa: E402
 
-MOTH = "class Moth {\n    // TODO(owner 1.1)\n    // TODO(owner 1.2)\n}\n"
+WORKER = "class Worker {\n    // TODO(owner 1.1)\n    // TODO(owner 1.2)\n}\n"
 SETTINGS = {
     "docs": "Docs/learning",
     "code": ["src"],
@@ -28,14 +28,14 @@ SETTINGS = {
 def full_plan(n=2):
     return {
         "phase": n,
-        "concepts": [{"id": "ai", "name": "Enemy AI"}],
-        "parts": [{"name": "Moths", "tasks": ["Shells and tests"], "scripts": [1]}],
-        "scripts": [{"id": 1, "name": "Moth", "path": "src/Moth.cs", "concept": "ai",
-                     "todos": ["1.1", "1.2"], "tests": ["MothTests.Turns"]}],
-        "targets": [{"id": "wins", "text": "Average player wins", "measure": "20 runs",
-                     "settings": ["Moth.speed"], "min": 40, "max": 60}],
-        "questions": [{"id": "q1", "concept": "ai", "text": "How does it choose a target?",
-                       "points": ["nearest", "in range"]}],
+        "concepts": [{"id": "states", "name": "Worker states"}],
+        "parts": [{"name": "Workers", "tasks": ["Shells and tests"], "scripts": [1]}],
+        "scripts": [{"id": 1, "name": "Worker", "path": "src/Worker.cs", "concept": "states",
+                     "todos": ["1.1", "1.2"], "tests": ["WorkerTests.Picks"]}],
+        "targets": [{"id": "jobs", "text": "Jobs done per minute", "measure": "20 runs",
+                     "settings": ["Worker.speed"], "min": 40, "max": 60}],
+        "questions": [{"id": "q1", "concept": "states", "text": "How does it choose a queue?",
+                       "points": ["shortest", "within the limit"]}],
     }
 
 
@@ -56,17 +56,17 @@ class Base(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def make(self, stored=None, files=None, plan=None, n=2):
-        st = {"status": "build", "turn": "owner", "part": 0, "locked": ["src/Moth.cs"]}
+        st = {"status": "build", "turn": "owner", "part": 0, "locked": ["src/Worker.cs"]}
         st.update(stored or {})
         st = {k: v for k, v in st.items() if v is not None}
-        write_json(self.root / ".claude" / "learning" / "project.json", SETTINGS)
+        write_json(self.root / ".guided-learning" / "project.json", SETTINGS)
         write_json(self.root / "Docs" / "learning" / ("phase-%d.json" % n), st)
         write_json(self.root / "Docs" / "learning" / ("phase-%d.plan.json" % n), plan or full_plan(n))
         md = self.root / "Docs" / "learning" / ("phase-%d.md" % n)
         md.parent.mkdir(parents=True, exist_ok=True)
         md.write_bytes(b"# Phase\n## Notes for later\n## Answers\n## Concept summary\n## Lessons\n"
                        b"## Process\nSurprised me:\nDifferently:\n")
-        for rel, text in (files if files is not None else {"src/Moth.cs": MOTH, "src/Other.cs": "class O {}\n"}).items():
+        for rel, text in (files if files is not None else {"src/Worker.cs": WORKER, "src/Other.cs": "class O {}\n"}).items():
             p = self.root / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(text.encode("utf-8"))
@@ -146,7 +146,7 @@ class PreInvocationTests(Base):
         self.assertEqual(self.call("PreInvocation", lastUserInput="/setup-learning", invocationNum=0), {})
 
     def test_bad_project_json_terminates_with_error(self):
-        bad = self.root / ".claude" / "learning" / "project.json"
+        bad = self.root / ".guided-learning" / "project.json"
         bad.parent.mkdir(parents=True, exist_ok=True)
         bad.write_bytes(b"{broken")
         out = self.call("PreInvocation", lastUserInput="/summarize-phase", invocationNum=0)
@@ -165,16 +165,16 @@ class PreToolUseTests(Base):
 
     def test_denies_write_and_edit_variants_on_locked_file(self):
         self.make()
-        moth = str(self.root / "src" / "Moth.cs")
+        worker = str(self.root / "src" / "Worker.cs")
         for name, args in (
-            ("write_file", {"Path": moth, "Content": "x"}),
-            ("write_file", {"Path": moth, "Content": "x", "Append": True}),
-            ("write_to_file", {"TargetFile": moth, "CodeContent": "x"}),
-            ("edit_file", {"Path": moth, "Target": "class", "Replacement": "struct"}),
-            ("edit_file", {"Path": moth, "Edits": [{"Target": "class", "Replacement": "struct"}]}),
-            ("replace_file_content", {"TargetFile": moth, "TargetContent": "class", "ReplacementContent": "struct"}),
+            ("write_file", {"Path": worker, "Content": "x"}),
+            ("write_file", {"Path": worker, "Content": "x", "Append": True}),
+            ("write_to_file", {"TargetFile": worker, "CodeContent": "x"}),
+            ("edit_file", {"Path": worker, "Target": "class", "Replacement": "struct"}),
+            ("edit_file", {"Path": worker, "Edits": [{"Target": "class", "Replacement": "struct"}]}),
+            ("replace_file_content", {"TargetFile": worker, "TargetContent": "class", "ReplacementContent": "struct"}),
             ("multi_replace_file_content", {
-                "TargetFile": moth,
+                "TargetFile": worker,
                 "ReplacementChunks": [{"TargetContent": "class", "ReplacementContent": "struct"}],
             }),
         ):
@@ -185,15 +185,15 @@ class PreToolUseTests(Base):
 
     def test_denies_removing_todo_on_unlocked_file(self):
         self.make({"locked": []})
-        moth = str(self.root / "src" / "Moth.cs")
-        out = self.tool("edit_file", {"Path": moth, "Target": "    // TODO(owner 1.1)\n", "Replacement": ""})
+        worker = str(self.root / "src" / "Worker.cs")
+        out = self.tool("edit_file", {"Path": worker, "Target": "    // TODO(owner 1.1)\n", "Replacement": ""})
         self.assertEqual(out["decision"], "deny")
         self.assertIn("TODO(owner 1.1)", out["reason"])
 
     def test_allows_append_on_unlocked_todo_file(self):
         self.make({"locked": []})
-        moth = str(self.root / "src" / "Moth.cs")
-        self.assertEqual(self.tool("write_file", {"Path": moth, "Content": "\n// note\n", "Append": True}), {})
+        worker = str(self.root / "src" / "Worker.cs")
+        self.assertEqual(self.tool("write_file", {"Path": worker, "Content": "\n// note\n", "Append": True}), {})
 
     def test_allows_safe_edit_on_other_file(self):
         self.make()
@@ -223,27 +223,27 @@ class PreToolUseTests(Base):
 class PostToolUseAndInvocationTests(Base):
     def test_detects_out_of_band_change_and_delivers_once_in_post_invocation(self):
         self.make()
-        call = {"id": "cmd-1", "name": "run_command", "args": {"CommandLine": "echo x >> src/Moth.cs"}}
+        call = {"id": "cmd-1", "name": "run_command", "args": {"CommandLine": "echo x >> src/Worker.cs"}}
         self.assertEqual(self.call("PreToolUse", toolCall=call), {})
-        (self.root / "src" / "Moth.cs").write_bytes((MOTH + "// hacked\n").encode("utf-8"))
+        (self.root / "src" / "Worker.cs").write_bytes((WORKER + "// hacked\n").encode("utf-8"))
         # PostToolUse must return {} so tool stdout is not overwritten.
         self.assertEqual(self.call("PostToolUse", toolCall=call), {})
         post_inv = self.call("PostInvocation", invocationNum=1)
         self.assertEqual(post_inv["terminationBehavior"], "force_continue")
         sys_msg = post_inv["injectSteps"][0]["systemMessage"]
-        self.assertIn("src/Moth.cs", sys_msg["systemMessage"])
-        self.assertIn("src/Moth.cs", sys_msg["metadata"]["user_markdown"])
+        self.assertIn("src/Worker.cs", sys_msg["systemMessage"])
+        self.assertIn("src/Worker.cs", sys_msg["metadata"]["user_markdown"])
         # Consumed once.
         self.assertEqual(self.call("PostInvocation", invocationNum=2), {})
 
     def test_pre_invocation_fallback_consumes_pending_alert(self):
         self.make()
-        call = {"id": "cmd-2", "name": "run_command", "args": {"CommandLine": "echo x >> src/Moth.cs"}}
+        call = {"id": "cmd-2", "name": "run_command", "args": {"CommandLine": "echo x >> src/Worker.cs"}}
         self.call("PreToolUse", toolCall=call)
-        (self.root / "src" / "Moth.cs").write_bytes((MOTH + "// hacked\n").encode("utf-8"))
+        (self.root / "src" / "Worker.cs").write_bytes((WORKER + "// hacked\n").encode("utf-8"))
         self.call("PostToolUse", toolCall=call)
         pre_inv = self.call("PreInvocation", lastUserInput="continue", invocationNum=0)
-        self.assertIn("src/Moth.cs", pre_inv["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertIn("src/Worker.cs", pre_inv["injectSteps"][0]["systemMessage"]["systemMessage"])
         self.assertEqual(self.call("PostInvocation", invocationNum=1), {})
 
 
@@ -326,7 +326,7 @@ class HooksJsonEndToEndTests(Base):
             "workspacePaths": [str(self.root)],
             "conversationId": "cmd-e2e",
             "toolCall": {"id": "1", "name": "write_file",
-                         "args": {"Path": str(self.root / "src" / "Moth.cs"), "Content": "x"}},
+                         "args": {"Path": str(self.root / "src" / "Worker.cs"), "Content": "x"}},
         }).encode("utf-8")
         done = subprocess.run(["cmd", "/c", cmds["PreToolUse"]], cwd=str(ROOT),
                               input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
@@ -350,7 +350,7 @@ class HooksJsonEndToEndTests(Base):
             "workspacePaths": [str(self.root)],
             "conversationId": "sh-e2e",
             "toolCall": {"id": "1", "name": "write_file",
-                         "args": {"Path": str(self.root / "src" / "Moth.cs"), "Content": "x"}},
+                         "args": {"Path": str(self.root / "src" / "Worker.cs"), "Content": "x"}},
         }).encode("utf-8")
         done = subprocess.run([sh, "-c", cmds["PreToolUse"]], cwd=str(ROOT),
                               input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)

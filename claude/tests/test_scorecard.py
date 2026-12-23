@@ -9,9 +9,9 @@ from helpers import FULL_MD, OLD, TEST_CODE, full_plan, shell, suite_result
 from gl import commands, markdown, project, render, scorecard, state, texts
 
 PASSED = {t: "passed" for s in full_plan()["scripts"] for t in s["tests"]}
-LOG = [{"kind": "measure", "target": "wins", "value": 50},
-       {"kind": "rating", "concept": "ai", "rating": "with help"}]
-CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")}, **TEST_CODE)
+LOG = [{"kind": "measure", "target": "jobs", "value": 50},
+       {"kind": "rating", "concept": "states", "rating": "with help"}]
+CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Worker", "Cache", "Importer")}, **TEST_CODE)
 
 
 def row(text, name):
@@ -45,10 +45,10 @@ class RowTests(Base):
     def test_build_row(self):
         helps = [{"kind": "help", "script": 1, "level": 1}, {"kind": "help", "script": 1, "level": 3},
                  {"kind": "help", "script": 2, "level": 2}]
-        passed = dict(PASSED, **{"MothTests.Dies": "failed"})
+        passed = dict(PASSED, **{"WorkerTests.Stops": "failed"})
         card = self.card({"log": LOG + helps, "results": {"Unit": suite_result(passed)}})
         self.assertEqual((card["build"]["passing"], card["build"]["total"]), (2, 3))
-        self.assertEqual(card["build"]["help"], {"Owner 1 Moth": 3, "Owner 2 Lamp": 2, "Owner 3 Keeper": 0})
+        self.assertEqual(card["build"]["help"], {"Owner 1 Worker": 3, "Owner 2 Cache": 2, "Owner 3 Importer": 0})
 
     def test_predict_row_counts_right_direction(self):
         tweaks = [{"kind": "tweak", "predicted": "up", "right": True},
@@ -60,18 +60,18 @@ class RowTests(Base):
 
     def test_balance_row(self):
         card = self.card()
-        self.assertEqual((card["balance"]["met"], card["balance"]["total"]), (1, 1))
-        miss = self.card({"log": [{"kind": "measure", "target": "wins", "value": 90}]})
-        self.assertEqual(miss["balance"]["met"], 0)
+        self.assertEqual((card["targets"]["met"], card["targets"]["total"]), (1, 1))
+        miss = self.card({"log": [{"kind": "measure", "target": "jobs", "value": 90}]})
+        self.assertEqual(miss["targets"]["met"], 0)
 
     def test_explain_row(self):
-        self.assertEqual(self.card()["explain"], {"Enemy AI": "with help"})
-        self.assertEqual(self.card({"log": []})["explain"], {"Enemy AI": texts.NOT_RATED})
+        self.assertEqual(self.card()["explain"], {"Worker states": "with help"})
+        self.assertEqual(self.card({"log": []})["explain"], {"Worker states": texts.NOT_RATED})
 
     def test_explained_rating_in_the_explain_row(self):
-        card = self.card({"log": [{"kind": "rating", "concept": "ai", "rating": "explained"}]})
-        self.assertEqual(texts.score_explain(card["explain"]), texts.score_explain({"Enemy AI": "explained"}))
-        self.assertEqual(card["explain"], {"Enemy AI": "explained"})
+        card = self.card({"log": [{"kind": "rating", "concept": "states", "rating": "explained"}]})
+        self.assertEqual(texts.score_explain(card["explain"]), texts.score_explain({"Worker states": "explained"}))
+        self.assertEqual(card["explain"], {"Worker states": "explained"})
 
     def test_process_row(self):
         self.assertEqual(self.card()["process"],
@@ -85,16 +85,16 @@ class RowTests(Base):
 
 class NoTuningTests(Base):
     def test_no_balance_or_predict_line_without_targets_and_tweaks(self):
-        ph = self.phase({"log": [{"kind": "rating", "concept": "ai", "rating": "with help"}]})
+        ph = self.phase({"log": [{"kind": "rating", "concept": "states", "rating": "with help"}]})
         ph["plan"]["targets"] = []
         text = scorecard.render(self.make({2: ph}), 2)
-        self.assertFalse([x for x in text.splitlines() if x.startswith(("Balance:", "Predict:"))], text)
+        self.assertFalse([x for x in text.splitlines() if x.startswith(("Performance:", "Predict:"))], text)
         self.assertIn("Build:", text)
 
     def test_lines_stay_with_targets(self):
         root = helpers.make_project(self.tmp, phases={2: self.phase()}, files=CODE, settings={"tuning": False})
         text = scorecard.render(project.find(root), 2)
-        self.assertIn(texts.score_balance(1, 1, texts.DEFAULT_WORDS), text)
+        self.assertIn(texts.score_targets(1, 1, texts.DEFAULT_WORDS), text)
         self.assertIn(texts.score_predict(0, 0), text)
 
     def test_a_tweak_keeps_the_predict_line(self):
@@ -108,19 +108,19 @@ class TrendTests(Base):
         return scorecard.render(self.make({1: self.phase(previous, n=1), 2: self.phase()}), 2)
 
     def test_trend_shows_last_phase_value(self):
-        passed = {k: ("passed" if k.startswith("MothTests") else "failed") for k in PASSED}
+        passed = {k: ("passed" if k.startswith("WorkerTests") else "failed") for k in PASSED}
         text = self.two({"status": "done", "results": {"Unit": suite_result(passed, OLD)}})
         self.assertIn("(last phase: 1/3)", row(text, "Build"))
         self.assertIn("(last phase: 0/0)", row(text, "Predict"))
-        self.assertIn("(last phase: 1/1)", row(text, "Balance"))
+        self.assertIn("(last phase: 1/1)", row(text, "Performance"))
         self.assertNotIn("last phase", row(text, "Explain") + row(text, "Process"))
 
     def test_no_trend_against_a_phase_without_tuning(self):
-        before = self.phase({"status": "done", "log": [{"kind": "rating", "concept": "ai", "rating": "with help"}]}, n=1)
+        before = self.phase({"status": "done", "log": [{"kind": "rating", "concept": "states", "rating": "with help"}]}, n=1)
         before["plan"]["targets"] = []
         text = scorecard.render(self.make({1: before, 2: self.phase()}), 2)
         self.assertIn("last phase", row(text, "Build"))
-        self.assertNotIn("last phase", row(text, "Predict") + row(text, "Balance"))
+        self.assertNotIn("last phase", row(text, "Predict") + row(text, "Performance"))
 
     def test_no_previous_phase_no_trend(self):
         self.assertNotIn("last phase", scorecard.render(self.make({2: self.phase()}), 2))
@@ -128,9 +128,9 @@ class TrendTests(Base):
 
     def test_one_row_per_line_and_no_grade(self):
         lines = scorecard.render(self.make({2: self.phase()}), 2).splitlines()
-        self.assertEqual([x.split(":")[0] for x in lines[1:]], ["Build", "Predict", "Balance", "Explain", "Process"])
+        self.assertEqual([x.split(":")[0] for x in lines[1:]], ["Build", "Predict", "Performance", "Explain", "Process"])
         self.assertEqual(lines[0], texts.scorecard_heading(2))
-        self.assertIn("Owner 1 Moth none", lines[1])
+        self.assertIn("Owner 1 Worker none", lines[1])
 
 
 class StatusTests(Base):
@@ -146,7 +146,7 @@ class StatusTests(Base):
     def test_done_status_shows_summary_lessons_scorecard(self):
         proj = self.make({2: self.phase({"status": "done"})})
         text = render.status(state.compute(proj, 2))
-        for part in (texts.done_text(2), texts.SUMMARY_HEADING, "Enemy AI", "A state machine with two states.",
+        for part in (texts.done_text(2), texts.SUMMARY_HEADING, "Worker states", "A state machine with two states.",
                      texts.LESSONS_HEADING, "- one", "- three", scorecard.render(proj, 2)):
             self.assertIn(part, text)
         self.assertTrue(text.endswith(texts.next_line("start-phase", 3) + "\n"))

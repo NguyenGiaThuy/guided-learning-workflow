@@ -9,7 +9,7 @@ sys.path.insert(1, str(REPO / "shared" / "regression"))
 import walk  # noqa: E402
 
 
-class FakeGame:
+class FakeSandbox:
     def __init__(self):
         self.snapshots = {}
 
@@ -26,7 +26,7 @@ def ok(*_):
 
 
 def rows(steps, live_checks, ai=None, ids=("a", "b"), manual={}):
-    return walk.walk(list(ids), FakeGame(), ai, steps, live_checks, manual)
+    return walk.walk(list(ids), FakeSandbox(), ai, steps, live_checks, manual)
 
 
 class WalkTests(unittest.TestCase):
@@ -39,7 +39,7 @@ class WalkTests(unittest.TestCase):
         self.assertIn("after a failure", got[1].note)
 
     def test_any_other_error_is_a_failure_with_its_type(self):
-        def broken(game):
+        def broken(sandbox):
             raise KeyError("k")
         self.assertEqual(rows({"a": broken}, {}, ids=("a",))[0].note, "KeyError: 'k'")
 
@@ -63,8 +63,8 @@ class WalkTests(unittest.TestCase):
             seen.append(folder)
             return "not all is checked"
 
-        def step_with_snapshot(game):
-            game.snapshot("early")
+        def step_with_snapshot(sandbox):
+            sandbox.snapshot("early")
 
         got = rows({"a": step_with_snapshot, "b": ok}, {"a": (check, "early"), "b": (check, None)}, ai=object())
         self.assertEqual(seen, ["early", "b"])
@@ -110,7 +110,7 @@ class WalkTests(unittest.TestCase):
         def progress(check_id, state, elapsed):
             seen.append((check_id, state))
 
-        got = walk.walk(["a", "b", "c"], FakeGame(), ai=object(),
+        got = walk.walk(["a", "b", "c"], FakeSandbox(), ai=object(),
                         steps={}, live_checks={"a": (parallel_fail, None), "b": (parallel_ok, None),
                                                "c": (fail, None)},
                         manual={}, jobs=2, progress=progress)

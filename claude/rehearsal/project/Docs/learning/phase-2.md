@@ -2,8 +2,8 @@
 
 ## Notes for later
 
-- Moth and lantern are separate, so that they can be tested without a scene.
-- Surprise: without a limit the moth flew past the lantern and back. That is why step 1.2 says "never past it".
+- Worker and queue are separate, so that each can be tested alone.
+- Surprise: without a limit the worker did more jobs than there were, and the number went below zero. That is why step 1.2 says "never more than is waiting".
 
 ## Answers
 

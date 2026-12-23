@@ -4,7 +4,7 @@ from collections import namedtuple
 
 # The words of a project (project.json "words"): what it is called, and the word before "targets".
 Words = namedtuple("Words", "project targets")
-DEFAULT_WORDS = Words("game", "balance")
+DEFAULT_WORDS = Words("project", "performance")
 
 
 def capitalized(word):
@@ -826,7 +826,7 @@ def score_predict(right, total):
     return "Predict: %d/%d tweaks had the right predicted direction." % (right, total)
 
 
-def score_balance(met, total, words):
+def score_targets(met, total, words):
     return "%s: %d/%d targets met." % (capitalized(words.targets), met, total)
 
 
@@ -847,7 +847,7 @@ def last_phase(value):
 SETUP_GIVEN = "The settings"
 def setup_settings_by_hand(words):
     return ("This %s was set up before, so its own settings count. To change one, the owner edits "
-            ".claude/learning/project.json by hand." % words.project)
+            ".guided-learning/project.json by hand." % words.project)
 
 
 SETUP_SECTION_ADDED = "Added to CLAUDE.md: the section of guided learning."
@@ -861,14 +861,14 @@ def setup_section_added(name="CLAUDE.md"):
 def setup_section_there(name="CLAUDE.md"):
     return "%s has the section of guided learning already and was not changed." % name
 _SETUP_KEYS = {
-    "docs": "a folder of the {project} for the phase files, like \"Docs/learning\", and not in .claude",
+    "docs": "a folder of the {project} for the phase files, like \"Docs/learning\", and not in .guided-learning",
     "code": "a list of code folders of the {project}, like [\"src\"]",
     "extensions": "a list of file extensions of the code, like [\".cs\"]",
     "ownerMark": "the text in the code that marks an owner test, on one line",
     "suites": "a list of names of test suites, like [\"Unit\"]",
     "background": "a text about the owner's experience",
     "domain": "the field of the project in the owner's words, on one line, at most 100 characters",
-    "words": ("an object with \"project\" and \"targets\", like {\"project\": \"app\", \"targets\": \"performance\"}: "
+    "words": ("an object with \"project\" and \"targets\", like {\"project\": \"app\", \"targets\": \"quality\"}: "
               "each one or two words of letters, digits or hyphens, starting with a letter or digit, at most 20 characters"),
     "tuning": "true or false",
     "questions": "a whole number from 1 to 20: how many wrap-up questions each phase has in all",
@@ -919,9 +919,9 @@ def setup_lines_added(name, lines):
 
 
 def setup_ignored(words):
-    return ("Git ignores .claude/learning/project.json because of a line in .gitignore, so the settings would not "
-            "be saved with the %s. Change that line. With .claude/ for example: write .claude/* and below it "
-            "!.claude/learning/" % words.project)
+    return ("Git ignores .guided-learning/project.json because of a line in .gitignore, so the settings would not "
+            "be saved with the %s. Change that line. With .guided-learning/ for example: write .guided-learning/* "
+            "and below it !.guided-learning/project.json" % words.project)
 
 
 def settings_wrong(file, problems):
@@ -935,7 +935,7 @@ def setup_no_folder(folder):
 # --- rehearsal ------------------------------------------------------------------------------------
 
 REHEARSE_OFF = ("There is no rehearsal: the switch is off. The owner sets {\"rehearsal\": true} in "
-                ".claude/learning/config.json.")
+                ".guided-learning/config.json.")
 REHEARSE_USAGE = "Use it as: learning.py rehearse pass | fail | merge | branch [name] | check <id> | report"
 REHEARSAL_NO_BRANCH = "No phase of the rehearsal has a branch, so there is nothing to merge."
 SIM_PASS = "Simulated: all planned tests pass, after the last code change."
@@ -953,8 +953,8 @@ def rehearsal_short(run, words):
 
 
 def rehearsal_rules(run, script, words, runner="bash"):
-    return ("REHEARSAL run %s. The project is the folder .claude/learning/rehearsal: every path below is inside it, "
-            "also the settings in .claude/learning/project.json. Branch, merge and test results are simulated, with: "
+    return ("REHEARSAL run %s. The project is the folder .guided-learning/rehearsal: every path below is inside it, "
+            "also the settings in .guided-learning/project.json. Branch, merge and test results are simulated, with: "
             "%s \"%s\" rehearse pass | fail | merge | branch [name]. The AI runs that, and \"rehearse "
             "check <id>\", only when the owner says so. Run no tests, use no git, and leave the real %s alone."
             % (run, runner, script, words.project))

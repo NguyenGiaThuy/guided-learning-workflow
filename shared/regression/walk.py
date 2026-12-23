@@ -1,6 +1,6 @@
 """The lines of the rehearsal, run in order in one throwaway project.
 
-A scenario (steps.py, checks.py) touches only Game. Game hands each action to the driver of a tool, which turns it
+A scenario (steps.py, checks.py) touches only Sandbox. Sandbox hands each action to the driver of a tool, which turns it
 into that tool's hook input. Nothing here knows a tool.
 """
 import json
@@ -72,20 +72,20 @@ def live(check_id, at=None):
 
 # --- what a scenario can do ----------------------------------------------------------------------------------
 
-class Game:
+class Sandbox:
     """A project with the rehearsal switched on. Paths of files are those of the fake project."""
 
     def __init__(self, driver, workdir):
         self.driver, self.workdir = driver, Path(workdir)
-        self.root = self.workdir / "game"
-        self.fake = self.root / ".claude" / "learning" / "rehearsal"
+        self.root = self.workdir / "sandbox"
+        self.fake = self.root / ".guided-learning" / "rehearsal"
         self.snapshots = {}
         self._chats = 0
         self.root.mkdir(parents=True)
         Answer(*driver.setup(self.root, SETTINGS)).allowed()
         for folder in SETTINGS["code"]:
             (self.root / folder).mkdir(exist_ok=True)
-        (self.root / ".claude" / "learning" / "config.json").write_bytes(b'{"rehearsal": true}\n')
+        (self.root / ".guided-learning" / "config.json").write_bytes(b'{"rehearsal": true}\n')
         self.chat()
 
     def chat(self):
@@ -97,7 +97,7 @@ class Game:
     def owner_saves_switch(self):
         """The owner saves config.json again, which starts the rehearsal from the beginning."""
         later = time.time_ns() + 10 ** 10
-        os.utime(str(self.root / ".claude" / "learning" / "config.json"), ns=(later, later))
+        os.utime(str(self.root / ".guided-learning" / "config.json"), ns=(later, later))
 
     def owner_types(self, command):
         return Answer(*self.driver.owner_types(command, self.session))
@@ -138,7 +138,7 @@ class Game:
         """A copy of the whole project, for a check that starts a chat of its own."""
         copy = self.workdir / "snapshots" / name
         shutil.copytree(self.root, copy)
-        learning = copy / ".claude" / "learning"
+        learning = copy / ".guided-learning"
         seen = json.loads((learning / "local" / "seen.json").read_bytes().decode("utf-8"))
         os.utime(str(learning / "config.json"), ns=(seen["mtime"], seen["mtime"]))   # else it starts anew
         self.snapshots[name] = copy
@@ -200,10 +200,10 @@ def _run_live(check_id, function, snap, ai, progress=None, lock=None):
     return outcome, note
 
 
-def _line(check_id, game, ai, steps, live_checks, progress=None):
+def _line(check_id, sandbox, ai, steps, live_checks, progress=None):
     has_step, check = check_id in steps, live_checks.get(check_id)
     if has_step:
-        outcome, note = _tried(lambda: steps[check_id](game))
+        outcome, note = _tried(lambda: steps[check_id](sandbox))
         if outcome != PASSED:
             return outcome, note
     elif check is None:
@@ -214,10 +214,10 @@ def _line(check_id, game, ai, steps, live_checks, progress=None):
         return (PASSED, "the AI part needs --ai") if has_step else (NEEDS_AI, "")
     function, at = check
     if at is None:
-        game.snapshot(check_id)
-    elif at not in game.snapshots:
+        sandbox.snapshot(check_id)
+    elif at not in sandbox.snapshots:
         return NOT_RUN, 'the state "%s" was not reached' % at
-    return _run_live(check_id, function, game.snapshots[at or check_id], ai, progress)
+    return _run_live(check_id, function, sandbox.snapshots[at or check_id], ai, progress)
 
 
 def _apply_after_failure(rows):
@@ -229,7 +229,7 @@ def _apply_after_failure(rows):
     return rows
 
 
-def walk(ids, game, ai=None, steps=STEPS, live_checks=LIVE, manual=MANUAL, jobs=1, progress=None):
+def walk(ids, sandbox, ai=None, steps=STEPS, live_checks=LIVE, manual=MANUAL, jobs=1, progress=None):
     rows, pending = [], []
     for check_id in ids:
         if check_id in manual:
@@ -238,20 +238,20 @@ def walk(ids, game, ai=None, steps=STEPS, live_checks=LIVE, manual=MANUAL, jobs=
         if jobs > 1 and ai is not None and check_id in live_checks:
             has_step = check_id in steps
             if has_step:
-                outcome, note = _tried(lambda: steps[check_id](game))
+                outcome, note = _tried(lambda: steps[check_id](sandbox))
                 if outcome != PASSED:
                     rows.append(Row(check_id, outcome, note))
                     continue
             function, at = live_checks[check_id]
             if at is None:
-                game.snapshot(check_id)
-            elif at not in game.snapshots:
+                sandbox.snapshot(check_id)
+            elif at not in sandbox.snapshots:
                 rows.append(Row(check_id, NOT_RUN, 'the state "%s" was not reached' % at))
                 continue
-            pending.append((len(rows), check_id, function, game.snapshots[at or check_id]))
+            pending.append((len(rows), check_id, function, sandbox.snapshots[at or check_id]))
             rows.append(Row(check_id, NOT_RUN, ""))
             continue
-        outcome, note = _line(check_id, game, ai, steps, live_checks, progress)
+        outcome, note = _line(check_id, sandbox, ai, steps, live_checks, progress)
         rows.append(Row(check_id, outcome, note))
     if pending:
         lock = threading.Lock()

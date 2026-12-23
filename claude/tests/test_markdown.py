@@ -21,7 +21,7 @@ It takes the nearest one.
 ...
 
 ## Concept summary
-### Enemy AI
+### Worker states
 A state machine.
 
 ## Lessons
@@ -49,7 +49,7 @@ class MarkdownTests(unittest.TestCase):
         self.assertTrue(md.answer("q1"))
         self.assertFalse(md.answer("q2"))
         self.assertFalse(md.answer("q3"))
-        self.assertTrue(md.summary("Enemy AI"))
+        self.assertTrue(md.summary("Worker states"))
         self.assertEqual(md.lessons, ["one", "two", "three"])
         self.assertEqual((md.surprised, md.differently), ("the tests", "start smaller"))
 
@@ -61,7 +61,7 @@ class MarkdownTests(unittest.TestCase):
 
     def test_headings_ignore_case_and_spaces(self):
         self.check_full(self.load(FULL.replace("## Answers", "##   ANSWERS  ").replace("### q1", "###  Q1 ")
-                                  .replace("### Enemy AI", "### enemy ai ##").replace("## Process", "## process")))
+                                  .replace("### Worker states", "### worker states ##").replace("## Process", "## process")))
 
     def test_missing_file_is_empty(self):
         md = markdown.load(Path(tempfile.gettempdir()) / "no-such-folder" / "phase-9.md")
@@ -85,8 +85,8 @@ class MarkdownTests(unittest.TestCase):
         self.assertEqual(md.lessons, [])
 
     def test_explained_text_after_the_marker(self):
-        md = self.load("## Answers\n\n### q1\nno idea\nAfter a hint: still no\nAfter the explanation: the moth goes to the nearest lamp\n")
-        self.assertEqual(md.explained("q1"), "the moth goes to the nearest lamp")
+        md = self.load("## Answers\n\n### q1\nno idea\nAfter a hint: still no\nAfter the explanation: the worker goes to the shortest queue\n")
+        self.assertEqual(md.explained("q1"), "the worker goes to the shortest queue")
         self.assertEqual(self.load("## Answers\n\n### q1\nAfter the explanation:\nnext line\n").explained("q1"), "next line")
         self.assertEqual(self.load("## Answers\n\n### q1\n- **After the explanation:** said back\n").explained("q1"), "said back")
 
@@ -107,8 +107,8 @@ class MarkdownTests(unittest.TestCase):
         self.assertEqual(md.lessons, ["one"])
 
     def test_same_heading_in_another_section_does_not_count(self):
-        md = self.load("## Notes for later\n### q1\ntext\n### Enemy AI\ntext\n")
-        self.assertFalse(md.answer("q1") or md.summary("Enemy AI"))
+        md = self.load("## Notes for later\n### q1\ntext\n### Worker states\ntext\n")
+        self.assertFalse(md.answer("q1") or md.summary("Worker states"))
 
 
 if __name__ == "__main__":

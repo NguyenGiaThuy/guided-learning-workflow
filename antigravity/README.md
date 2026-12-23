@@ -1,19 +1,19 @@
 # Guided learning for Antigravity
 
-An Antigravity plugin for people who build a game or software project with an AI in order to learn how it is made.
+An Antigravity plugin for people who build software with an AI in order to learn how it is made.
 
 You build the project in phases. In each phase the AI does the surrounding work, and you write the key scripts and do the tuning. Every phase ends with a concept summary in which your own answers come first, with lessons, and with a scorecard of what you learned. It is not a grade.
 
-The plugin does not rely on the AI following written rules. A script keeps the state in files of your project (`.claude/learning/`, shared with the Claude Code plugin so one project works with both tools), and lifecycle hooks check your commands and refuse edits.
+The plugin does not rely on the AI following written rules. A script keeps the state in files of your project (`.guided-learning/`, shared with the Claude Code plugin so one project works with both tools), and lifecycle hooks check your commands and refuse edits.
 
-Version 0.4.1.
+Version 0.5.0.
 
 ## Commands
 
 You type them. The AI cannot start them. Every status, blocked command and closing text ends with the next command, so you need not remember them.
 
 | Command | Hint | Description |
-|---|---|---|
+| --- | --- | --- |
 | `/setup-learning` | | Step 0, once per project: set up guided learning in this project. |
 | `/start-phase` | `[N] [skip: reason]` | Step 1: begin PLANNING phase N with the AI. Checks that the phase before it is finished. Writes no code. |
 | `/approve-phase` | `[N] [change: reason]` | Step 2: you ACCEPT the plan of phase N and lock its targets. Writes no code. |
@@ -37,7 +37,7 @@ agy plugin install ./antigravity
 Or install directly from GitHub:
 
 ```text
-agy plugin install https://github.com/<owner>/guided-learning-workflow/tree/main/antigravity
+agy plugin install https://github.com/NguyenGiaThuy/guided-learning-workflow/tree/main/antigravity
 ```
 
 ### Antigravity App / IDE
@@ -64,13 +64,13 @@ Open a new chat. In a project without guided learning the hooks do nothing, so y
 6. When your scripts are done, `/summarize-phase 1` goes on with the tuning, if the phase has targets. Then comes the wrap-up: you answer the questions in your own words, the AI names what is missing, and you write the lessons. After two hints and a third miss, the AI explains and you say it back in your own words (`explained`).
 7. Type `/finish-phase 1`. Commit the updated phase files (`phase-1.json` and `phase-1.md`), merge the branch, open a new chat and type `/start-phase 2`.
 
-## Other fields than games
+## Your field
 
 The workflow works for any code with tests. `/setup-learning` asks for `domain`, `words`, `tuning`, and `questions` (the same settings documented in [claude/README.md](../claude/README.md)). You can also disable tuning for a single phase by setting `"tuning": false` in `phase-N.plan.json`.
 
 ## Rehearsal
 
-Set `{"rehearsal": true}` in `.claude/learning/config.json` and save. At the next prompt the commands work on a fake project in `.claude/learning/rehearsal/` without touching your real project. Go through [the checklist](rehearsal/checklist.md). Save `config.json` again to restart; set it to `false` to go back to your project.
+Set `{"rehearsal": true}` in `.guided-learning/config.json` and save. At the next prompt the commands work on a fake project in `.guided-learning/rehearsal/` without touching your real project. Go through [the checklist](rehearsal/checklist.md). Save `config.json` again to restart; set it to `false` to go back to your project.
 
 ## What is not guaranteed
 

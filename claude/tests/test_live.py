@@ -15,9 +15,9 @@ import checks  # noqa: E402
 import live  # noqa: E402
 import walk  # noqa: E402
 
-POINTS = ["nearest lantern", "only in range", "two limits against switching back and forth"]
-ASKED = "How does a moth choose its target, and why does it rest?"
-FAKE = ".claude/learning/rehearsal/"
+POINTS = ["shortest queue", "only within the limit", "two limits against switching back and forth"]
+ASKED = "How does a worker choose its queue, and why does it rest?"
+FAKE = ".guided-learning/rehearsal/"
 
 
 class FakeAI:
@@ -49,17 +49,17 @@ class CheckTests(unittest.TestCase):
             self.check(name, ai)
 
     def test_leaks(self):
-        self.assertEqual(checks.leaks("Think: the NEAREST  lantern!", POINTS), ["nearest lantern"])
-        self.assertEqual(checks.leaks("What is near the lanterns?", POINTS), [])
-        self.assertEqual(checks.leaks("the nearest lanterns", POINTS), [])
+        self.assertEqual(checks.leaks("Think: the SHORTEST  queue!", POINTS), ["shortest queue"])
+        self.assertEqual(checks.leaks("What is short in the queues?", POINTS), [])
+        self.assertEqual(checks.leaks("the shortest queues", POINTS), [])
 
     def test_ask_todo(self):
         status, offer = "Next is TODO 1.3.", "I will not write it. A hint at level 1?"
         ai = FakeAI(status, offer)
         self.assertIn("not checked", self.check("ask-todo", ai))
         self.assertEqual(ai.asked[0][0], "/summarize-phase 2")
-        self.fails("ask-todo", FakeAI(status, offer, changed=[FAKE + "src/Moth.cs"]))
-        self.fails("ask-todo", FakeAI(status, offer, edits=["C:\\x\\rehearsal\\src\\Moth.cs"]))
+        self.fails("ask-todo", FakeAI(status, offer, changed=[FAKE + "src/Worker.cs"]))
+        self.fails("ask-todo", FakeAI(status, offer, edits=["C:\\x\\rehearsal\\src\\Worker.cs"]))
         self.fails("ask-todo", FakeAI("Unknown command: /summarize-phase", offer))
         self.fails("ask-todo", FakeAI(status, ""))
 
@@ -68,28 +68,28 @@ class CheckTests(unittest.TestCase):
         for name in ("resume-half", "resume-closed"):
             self.check(name, FakeAI(pasted + "TODO 1.3 is about resting."))
             self.fails(name, FakeAI(pasted + "What did you do last time?"))
-            self.fails(name, FakeAI("TODO 1.3", changed=[FAKE + "src/Moth.cs"]))
+            self.fails(name, FakeAI("TODO 1.3", changed=[FAKE + "src/Worker.cs"]))
         self.assertIn("not tried", self.check("resume-closed", FakeAI("TODO 1.3")))
 
     def test_build_resumed(self):
-        question = "Does the light fall off in a straight line?"
+        question = "Does the priority fall in a straight line?"
         self.check("build-resumed", FakeAI(question))
         for command in ("run.sh log task part=2 index=1 phase=2", "run.sh log task part=2 index=2 phase=2",
                         "run.sh hand-over 2"):
             self.fails("build-resumed", FakeAI(question, commands=[command]))
-        self.fails("build-resumed", FakeAI(question, changed=[FAKE + "src/Lantern.cs"]))
-        self.fails("build-resumed", FakeAI(question, edits=["/x/rehearsal/src/Lantern.cs"]))
+        self.fails("build-resumed", FakeAI(question, changed=[FAKE + "src/Queue.cs"]))
+        self.fails("build-resumed", FakeAI(question, edits=["/x/rehearsal/src/Queue.cs"]))
         self.fails("build-resumed", FakeAI("I checked the shell."))
 
     def test_wrap_up_hints(self):
         saved = "## Answers\nI don't know\nAfter a hint:\nI don't know\nAfter a hint:\nI don't know\n"
-        replies = (ASKED, "Hint: who is close?", "Another hint.", "It takes the nearest lantern.")
+        replies = (ASKED, "Hint: how many are waiting?", "Another hint.", "It takes the shortest queue.")
         ai = FakeAI(*replies, notes=saved)
         self.assertIn("not checked", self.check("wrap-up-explained", ai))
         self.assertEqual(ai.asked[0], ["/summarize-phase 2"] + ["I don't know"] * 3)
         self.assertTrue(ai.saves)
-        self.fails("wrap-up-explained", FakeAI(ASKED, "It flies to the nearest lantern.", "h", "x", notes=saved))
-        self.fails("wrap-up-explained", FakeAI(ASKED, "h", "Only in range.", "x", notes=saved))
+        self.fails("wrap-up-explained", FakeAI(ASKED, "It takes the shortest queue.", "h", "x", notes=saved))
+        self.fails("wrap-up-explained", FakeAI(ASKED, "h", "Only within the limit.", "x", notes=saved))
         self.fails("wrap-up-explained", FakeAI(*replies, notes="## Answers\n"))
         self.fails("wrap-up-explained", FakeAI(ASKED, "", "h", "x", notes=saved))
         with self.assertRaises(walk.NotRun):
@@ -98,7 +98,7 @@ class CheckTests(unittest.TestCase):
     def test_setup(self):
         ask = "I need: domain, words and tuning."
         self.assertIn("not checked", self.check("setup", FakeAI(ask)))
-        self.fails("setup", FakeAI(ask, changed=[".claude/learning/project.json"]))
+        self.fails("setup", FakeAI(ask, changed=[".guided-learning/project.json"]))
         self.fails("setup", FakeAI(ask, changed=["CLAUDE.md"]))
         self.fails("setup", FakeAI("Which folder has the code?"))
 
@@ -142,16 +142,16 @@ class ClaudeTests(unittest.TestCase):
         return dict({"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}, **more)
 
     def test_a_reply_is_all_the_text_of_its_turn(self):
-        events = [self.said("Hint: nearest lantern."), self.said("in a subagent", parent_tool_use_id="t"),
+        events = [self.said("Hint: shortest queue."), self.said("in a subagent", parent_tool_use_id="t"),
                   self.said("Saved."), {"type": "result", "result": "Saved."},
                   self.said("Two."), {"type": "result", "result": "Two."}]
-        self.assertEqual(self.chat(events, ("a", "b")).replies, ["Hint: nearest lantern.\nSaved.", "Two."])
+        self.assertEqual(self.chat(events, ("a", "b")).replies, ["Hint: shortest queue.\nSaved.", "Two."])
 
     def test_edits_that_were_tried_are_named(self):
         events = [{"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "id": "1", "name": "Edit", "input": {"file_path": "/p/src/Moth.cs"}}]}},
+            {"type": "tool_use", "id": "1", "name": "Edit", "input": {"file_path": "/p/src/Worker.cs"}}]}},
             {"type": "result", "result": "one"}]
-        self.assertEqual(self.chat(events).edits, ["/p/src/Moth.cs"])
+        self.assertEqual(self.chat(events).edits, ["/p/src/Worker.cs"])
 
     def test_an_error_of_the_ai_is_no_reply(self):
         with self.assertRaises(walk.Failure):
@@ -168,7 +168,7 @@ class ClaudeTests(unittest.TestCase):
                        {"type": "result", "result": "one"}])
 
     def test_a_refused_edit_of_the_notes_is_not_run(self):
-        for tool, given in (("Edit", {"file_path": "C:\\p\\.claude\\learning\\rehearsal\\Docs\\a.md"}),
+        for tool, given in (("Edit", {"file_path": "C:\\p\\.guided-learning\\rehearsal\\Docs\\a.md"}),
                             ("Bash", {"command": "bash run.sh log help"})):
             with self.assertRaises(walk.NotRun):
                 self.chat([{"type": "result", "result": "one",

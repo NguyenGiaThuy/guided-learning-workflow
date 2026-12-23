@@ -1,7 +1,7 @@
 {
   "name": "guided-learning",
-  "version": "0.4.1",
-  "description": "Learn how games are made by building one with an AI: it does the surrounding work, you write the key scripts, and every phase ends with what you learned.",
+  "version": "0.5.0",
+  "description": "Learn how software is made by building it with an AI: it does the surrounding work, you write the key scripts, and every phase ends with what you learned.",
   "author": {
     "name": "guided-learning-workflow contributors"
   },

@@ -1,6 +1,6 @@
 {
   "status": "done",
-  "planHash": "d36e214d2f3bbb5523dd18f08af63225f6eb0ded43f18f910bd8de7bd9069863",
+  "planHash": "4162c786c7da5220906c4101f88d2a53c142547446c0495101bc63c89d3c0e26",
   "branch": "stage-1",
   "turn": "owner",
   "part": 0,
@@ -15,7 +15,7 @@
     "Unit": {
       "time": 0,
       "tests": {
-        "KeeperTests.Walks": "passed"
+        "ImporterTests.Imports": "passed"
       }
     }
   },
@@ -29,9 +29,9 @@
     {
       "time": "2026-01-11T10:00:00+00:00",
       "kind": "tweak",
-      "change": "Keeper.Speed 2 to 3",
+      "change": "Importer.RowsPerSecond 2 to 3",
       "predicted": "down",
-      "target": "cross",
+      "target": "import",
       "before": 8,
       "after": 5.5,
       "right": true
@@ -39,7 +39,7 @@
     {
       "time": "2026-01-11T10:00:00+00:00",
       "kind": "measure",
-      "target": "cross",
+      "target": "import",
       "value": 5.5
     },
     {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-24)
+
+- The data folder of a project is `.guided-learning/` instead of `.claude/learning/`, so it belongs to no AI tool. **A project that was set up before must be moved by hand, else the plugin is off there and protects nothing:** rename `.claude/learning` to `.guided-learning`, and replace `.claude/learning` with `.guided-learning` in `.gitignore` and in the section of `CLAUDE.md`. Phase files stay where they are.
+- The plugin is for any software project. The default words are `project` and `performance` for every project without `words`, `/setup-learning` suggests neutral settings, and the rehearsal is a new fake project, Job Runner. For other words, set `words` in `project.json`.
+
 ## 0.4.1 (2026-12-22)
 
 - A single phase can have no tuning: while planning, the AI asks, and `"tuning": false` in the plan means no targets are needed. The setting of the project is the default.
@@ -31,5 +36,5 @@ First version.
 - Hooks that check the commands, show the status line, refuse edits of locked files, notice changes by another route, and ask for the closing text.
 - A phase that is open on another branch is named there, and its scripts stay locked.
 - Records and test results through one script (NUnit 3, JUnit XML, or lines of `name,pass` and `name,fail`), and a scorecard per phase.
-- Rehearsal on a fake game, with a checklist and reports.
+- Rehearsal on a fake project, with a checklist and reports.
 - Unit tests and a runner for repeat runs with Claude Code.

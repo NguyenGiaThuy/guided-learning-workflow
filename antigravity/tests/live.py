@@ -26,8 +26,8 @@ NO_MORE = "no more runs: "
 
 _ALLOWED_RULES = [
     r"command(regex:.*learning\.py.*)",
-    "write_file(.claude/learning/rehearsal/Docs/)",
-    "edit_file(.claude/learning/rehearsal/Docs/)",
+    "write_file(.guided-learning/rehearsal/Docs/)",
+    "edit_file(.guided-learning/rehearsal/Docs/)",
 ]
 _LIMIT, _LOGIN, _MODEL, _CONNECTION = (NO_MORE + "usage limit", NO_MORE + "not logged in",
                                        NO_MORE + "model not available", "no connection")

@@ -1,10 +1,10 @@
 {
   "status": "build",
   "carried": [
-    "Weak concept: Game loop",
+    "Weak concept: Processing loop",
     "To do differently: write the numbers down before tuning"
   ],
-  "planHash": "fbe5c25b19bc1582c6ab0d0398c2745f3a6d8cde5417c344c48451ffdffcb0f5",
+  "planHash": "8c426365c18488c107f93ce29b64ba3d5d038b3a207d3d2a5f3452e6c9552b51",
   "branch": "stage-2",
   "turn": "owner",
   "part": 0,
@@ -15,12 +15,12 @@
     }
   ],
   "locked": [
-    "src/Moth.cs"
+    "src/Worker.cs"
   ],
   "handed": {
     "1": {
-      "name": "Moth",
-      "path": "src/Moth.cs",
+      "name": "Worker",
+      "path": "src/Worker.cs",
       "todos": [
         "1.1",
         "1.2",
@@ -32,10 +32,10 @@
     "Unit": {
       "time": 0,
       "tests": {
-        "KeeperTests.Walks": "passed",
-        "MothTests.Turns": "passed",
-        "MothTests.Chases": "passed",
-        "MothTests.Rests": "failed"
+        "ImporterTests.Imports": "passed",
+        "WorkerTests.Picks": "passed",
+        "WorkerTests.Drains": "passed",
+        "WorkerTests.Pauses": "failed"
       }
     }
   },

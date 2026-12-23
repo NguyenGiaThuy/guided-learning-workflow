@@ -42,7 +42,7 @@ Three pieces, each with its own design and plan:
 ```
 shared/
   scripts/  templates/  rehearsal/    the source of the common code
-  regression/                         scenarios, the fake game driver, coverage check
+  regression/                         scenarios, the fake project driver, coverage check
   build.py                            copies the common code into the tool folders
 claude/
   scripts/  templates/  rehearsal/    copies, committed, not edited
@@ -63,8 +63,8 @@ codex/  antigravity/                     unchanged until their port
 
   ```python
   @step("finish-early")
-  def finish_early(game):
-      game.owner_types("finish-phase").blocked("TODO")
+  def finish_early(project):
+      project.owner_types("finish-phase").blocked("TODO")
   ```
 
 - They run in the order of the checklist, in one throwaway project with the rehearsal switched on, as the owner would. Where the script ticks a line, the scenario also requires the tick.

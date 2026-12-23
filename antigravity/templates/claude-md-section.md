@@ -6,7 +6,7 @@ The owner learns by writing the key scripts of this project. The guided-learning
 - Leave `TODO(owner S.T)` alone. The owner replaces it with their own code. Do not fill it in, remove it or move it, also not by a shell command or a subagent.
 - Help with owner code only at the level the owner asks for. A review names the problem or asks a question. It does not rewrite.
 - Write no code of a phase before `/approve-phase` and `/build-phase`.
-- Records go through the script of the plugin. Do not edit `phase-N.json`, an approved plan, or `project.json` and `config.json` of `.claude/learning`.
+- Records go through the script of the plugin. Do not edit `phase-N.json`, an approved plan, or `project.json` and `config.json` of `.guided-learning`.
 
 With Superpowers, these rules come before its skills:
 

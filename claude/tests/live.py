@@ -9,10 +9,10 @@ from repeat import cases, run as runner
 
 LIMIT = 300                              # seconds of one chat
 MODE = "acceptEdits"
-# The notes of the fake project are under .claude, which no allow rule opens. In auto mode a classifier of Claude Code
-# decides such a write, so a chat that has to save them runs in it.
+# The notes of the fake project were under .claude, which no allow rule opens, so a chat that has to save them ran in auto
+# mode. They are under .guided-learning now, where the rule below may be enough. That was not tried, so auto mode stays.
 NOTES_MODE = "auto"
-ALLOWED = ["Bash(bash *run.sh*)", "Edit(/.claude/learning/rehearsal/**)"]
+ALLOWED = ["Bash(bash *run.sh*)", "Edit(/.guided-learning/rehearsal/**)"]
 
 
 def _check(run, wanted):

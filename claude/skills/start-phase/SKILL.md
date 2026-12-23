@@ -11,7 +11,7 @@ If there is no such text, guided learning is not set up here, or its hooks do no
 
 If the text says "Planning would start here", this is a rehearsal: show the text and stop. Plan nothing.
 
-Plan the phase with the owner. Write only `phase-N.plan.json` and `phase-N.md`, in the folder the hook names, and, with Superpowers, its design and plan documents, outside of the code folders. Write no code. Do not edit `phase-N.json`. Talk to the owner in the terms of the field: read `domain` and `words` of `.claude/learning/project.json`, and use them for examples, hints and names.
+Plan the phase with the owner. Write only `phase-N.plan.json` and `phase-N.md`, in the folder the hook names, and, with Superpowers, its design and plan documents, outside of the code folders. Write no code. Do not edit `phase-N.json`. Talk to the owner in the terms of the field: read `domain` and `words` of `.guided-learning/project.json`, and use them for examples, hints and names.
 
 Read the plan and `phase-N.md` first: the planning may have begun in another chat. Keep what is there, and go on with the first block that is missing.
 
@@ -25,21 +25,21 @@ Read the plan and `phase-N.md` first: the planning may have begun in another cha
 
 ```json
 {"phase": 2,
- "concepts": [{"id": "ai", "name": "Enemy AI"}],
- "parts": [{"name": "Moths", "tasks": ["Shells and tests", "Moth art"], "scripts": [1]}],
- "scripts": [{"id": 1, "name": "Moth", "path": "src/Moth.cs", "concept": "ai",
-              "todos": ["1.1", "1.2"], "tests": ["MothTests.Turns"]}],
- "targets": [{"id": "wins", "text": "Average player wins", "measure": "20 bot runs",
-              "settings": ["Moth.speed"], "min": 40, "max": 60}],
- "questions": [{"id": "q1", "concept": "ai", "text": "How does it choose a target?",
-                "points": ["nearest", "in range"]}]}
+ "concepts": [{"id": "states", "name": "Worker states"}],
+ "parts": [{"name": "Workers", "tasks": ["Shells and tests", "Sample data"], "scripts": [1]}],
+ "scripts": [{"id": 1, "name": "Worker", "path": "src/Worker.cs", "concept": "states",
+              "todos": ["1.1", "1.2"], "tests": ["WorkerTests.Picks"]}],
+ "targets": [{"id": "jobs", "text": "Jobs done per minute", "measure": "20 test runs",
+              "settings": ["Worker.speed"], "min": 40, "max": 60}],
+ "questions": [{"id": "q1", "concept": "states", "text": "How does it choose a queue?",
+                "points": ["shortest", "within the limit"]}]}
 ```
 
 - **concepts**: what the phase teaches.
 - **scripts**: 3 to 5, the core script of each concept. The owner writes these. Each has a path, a concept, TODO numbers `<script id>.<step>` as text, and the names of its tests.
 - **parts**: AI work, then the owner scripts it prepares. Each part has at least one task, and each script is in exactly one part. A part is as much as the AI builds in one go. The last part may have no scripts.
 - **tuning**: if `tuning` in `project.json` is not false, ask the owner whether this phase has tuning. If not, set `"tuning": false` at the top level of the plan and leave `targets` empty.
-- **targets**: only when the phase has tuning (`tuning` in `project.json` is not false and the plan does not say `"tuning": false`); then at least one, named with the word `targets` of `words` (default: balance targets). Each has a measure, the settings that influence it, and `min` or `max` or both, as numbers. Set them now, not after seeing a result.
+- **targets**: only when the phase has tuning (`tuning` in `project.json` is not false and the plan does not say `"tuning": false`); then at least one, named with the word `targets` of `words` (default: performance targets). Each has a measure, the settings that influence it, and `min` or `max` or both, as numbers. Set them now, not after seeing a result.
 - **questions**: at least one per concept, for the wrap-up. If `questions` in `project.json` is a number, the plan has exactly that many in all. Each has points that an answer must contain. Agree on the questions. Write the points without showing them: the owner should not read them before the wrap-up.
 
 Put decisions, surprises and open questions under *Notes for later* in `phase-N.md`.

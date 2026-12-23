@@ -15,7 +15,7 @@ import walk  # noqa: E402
 run._load("claude")
 import driver  # noqa: E402
 
-NOTES = ".claude/learning/rehearsal/Docs/learning/phase-2.md"
+NOTES = ".guided-learning/rehearsal/Docs/learning/phase-2.md"
 
 
 def outcomes():

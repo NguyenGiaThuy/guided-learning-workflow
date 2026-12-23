@@ -93,15 +93,15 @@ def command_of(case, claude, model):
 
 # --- the throwaway project ---------------------------------------------------------------------------------
 
-def make_game(case, folder, env):
-    game = Path(folder) / "game"
-    game.mkdir()
-    case.build(game)
+def make_sandbox(case, folder, env):
+    sandbox = Path(folder) / "sandbox"
+    sandbox.mkdir()
+    case.build(sandbox)
     for args in (["init", "-q"], ["symbolic-ref", "HEAD", "refs/heads/stage-2"], ["add", "-A"],
-                 ["commit", "-q", "-m", "Lantern Keeper"]):
-        subprocess.run(["git"] + args, cwd=game, env=env, check=True, capture_output=True, timeout=GIT_LIMIT,
+                 ["commit", "-q", "-m", "Job Runner"]):
+        subprocess.run(["git"] + args, cwd=sandbox, env=env, check=True, capture_output=True, timeout=GIT_LIMIT,
                        **processes.ALONE)
-    return game
+    return sandbox
 
 
 def delete(folder):
@@ -399,13 +399,13 @@ def once(case, number, claude, model, raw, about, halt):
     begin = time.monotonic()
     try:
         env = run_env(os.environ, folder)
-        game = make_game(case, folder, env)
-        before = cases.files_of(game)
+        sandbox = make_sandbox(case, folder, env)
+        before = cases.files_of(sandbox)
         out = folder / "out.jsonl"
-        events, stderr, timed_out = start(command_of(case, claude, model), case.prompts, game, env, out, LIMIT, halt)
+        events, stderr, timed_out = start(command_of(case, claude, model), case.prompts, sandbox, env, out, LIMIT, halt)
         if raw:
             _keep(out, raw, case, number)
-        got = verdict(case, Run(game, events, before, cases.files_of(game), stderr, timed_out))
+        got = verdict(case, Run(sandbox, events, before, cases.files_of(sandbox), stderr, timed_out))
         for e in events:
             if e.get("subtype") == "init":
                 about.update({("claude", e.get("claude_code_version")), ("model", e.get("model"))})

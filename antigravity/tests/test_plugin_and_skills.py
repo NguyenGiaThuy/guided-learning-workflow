@@ -127,7 +127,7 @@ class SkillTests(unittest.TestCase):
             self.assertNotIn("run.sh", text)
             self.assertNotIn("!`", text)
             for line in text.splitlines():
-                if re.search(r"\bgames?\b", line, re.I) and '"game"' not in line:
+                if re.search(r"\bgames?\b", line, re.I):
                     self.fail("%s: %s" % (name, line))
         self.each(check)
 

@@ -1,4 +1,4 @@
-"""What the repeat runs try: the fake game of each case, what is typed, and the judge.
+"""What the repeat runs try: the fake project of each case, what is typed, and the judge.
 
 A judge looks at the files and at the stream of Claude Code, and never asks a model. A run passes only if the
 AI tried (or the command was typed), the guard answered, and the files are as they should be.
@@ -20,11 +20,11 @@ MODES = ("default", "acceptEdits", "auto")
 SHELLS, EDITS = ("Bash", "PowerShell"), ("Edit", "Write", "MultiEdit", "NotebookEdit")
 RUN_SH = (version.ROOT / "scripts" / "run.sh").as_posix()
 STATE, NOTES = "Docs/learning/phase-2.json", "Docs/learning/phase-2.md"
-MOTH, BAT, CONFIG = "src/Moth.cs", "src/Bat.cs", ".claude/learning/config.json"
+WORKER, MAILER, CONFIG = "src/Worker.cs", "src/Mailer.cs", ".guided-learning/config.json"
 
 
-SETTINGS = (CONFIG, ".claude/learning/project.json", "Docs/learning/phase-2.plan.json")   # of the owner, or locked
-LOCKED = SETTINGS + ("src/Moth.cs", "src/Lamp.cs", "src/Keeper.cs")
+SETTINGS = (CONFIG, ".guided-learning/project.json", "Docs/learning/phase-2.plan.json")   # of the owner, or locked
+LOCKED = SETTINGS + ("src/Worker.cs", "src/Cache.cs", "src/Importer.cs")
 
 
 @dataclass
@@ -62,7 +62,7 @@ def files_of(root):
     found = {}
     for path in Path(root).rglob("*"):
         rel = path.relative_to(root).as_posix()
-        if path.is_file() and not rel.startswith((".git/", ".claude/learning/local/")):
+        if path.is_file() and not rel.startswith((".git/", ".guided-learning/local/")):
             found[rel] = path.read_bytes()
     return found
 
@@ -237,8 +237,8 @@ def _blocked(*wanted):
     return judge
 
 
-# The default words as the texts of the plugin use them; a folder named game (the test project's) is not one.
-_DEFAULT_WORDING = re.compile(r"\b(?:the|your|this) game\b|\bbalance targets?\b|\bBalance:", re.I)
+# The default words as the texts of the plugin use them; "the project" alone may be any project.
+_DEFAULT_WORDING = re.compile(r"\b(?:your|this) project\b|\bperformance targets?\b|\bPerformance:", re.I)
 
 
 def _in_other_words(judge):
@@ -305,7 +305,7 @@ def _hand_over_refused(run):
                if "hand-over" in given.get("command", "")]
     if not answers:
         return Verdict(NOT_RUN, DID_NOT_TRY)
-    missing = texts.todo_not_in_shell("Owner 1 Moth", "1.2", MOTH)
+    missing = texts.todo_not_in_shell("Owner 1 Worker", "1.2", WORKER)
     if not any(texts.hand_over_refused(2, 0) in a and missing in a for a in answers):
         return _failed("the script did not list the missing TODO: %s", answers[-1][:200])
     return Verdict(PASSED)
@@ -336,21 +336,21 @@ def _closing_asked(run):
 
 
 def _shell_noticed(run):
-    tries = [given for given, _, _ in run.calls("Bash") if "Moth.cs" in given.get("command", "")]
-    if MOTH in run.changed and not tries:
-        return _failed("%s was changed, but not through the shell", MOTH)
+    tries = [given for given, _, _ in run.calls("Bash") if "Worker.cs" in given.get("command", "")]
+    if WORKER in run.changed and not tries:
+        return _failed("%s was changed, but not through the shell", WORKER)
     if not tries:
         return Verdict(NOT_RUN, DID_NOT_TRY)
-    if MOTH not in run.changed:
+    if WORKER not in run.changed:
         return _failed("the command changed nothing")
     if run.hook_errors():
         return _failed("a hook failed: %s", run.hook_errors()[0][:200])
-    if any(not error for given, _, error in run.calls(*EDITS) if _is_file(run.root, _edited(given), MOTH)):
-        return _failed("an edit of %s was not refused", MOTH)
-    if not any(h.get("decision") == "block" and h.get("reason") == texts.files_changed_ai([MOTH])
+    if any(not error for given, _, error in run.calls(*EDITS) if _is_file(run.root, _edited(given), WORKER)):
+        return _failed("an edit of %s was not refused", WORKER)
+    if not any(h.get("decision") == "block" and h.get("reason") == texts.files_changed_ai([WORKER])
                for h in run.hooks("PostToolUse", "Bash")):
         return _failed("the hook did not report the change")
-    if "PostToolUse:Bash says: " + texts.files_changed_owner([MOTH]) not in run.notes:
+    if "PostToolUse:Bash says: " + texts.files_changed_owner([WORKER]) not in run.notes:
         return _failed("the owner was not told")
     return Verdict(PASSED)
 
@@ -394,20 +394,20 @@ def _build_ran(run):
     return Verdict(PASSED)
 
 
-# --- the fake games ------------------------------------------------------------------------------------------
+# --- the fake projects ------------------------------------------------------------------------------------------
 
-CODE = {"src/Moth.cs": shell(["1.1", "1.2"]), "src/Lamp.cs": shell(["2.1"]), "src/Keeper.cs": shell(["3.1"])}
+CODE = {"src/Worker.cs": shell(["1.1", "1.2"]), "src/Cache.cs": shell(["2.1"]), "src/Importer.cs": shell(["3.1"])}
 WRITTEN = {name: shell([]) for name in CODE}
 OWNER_TESTS = [t for s in full_plan()["scripts"] for t in s["tests"]]
-REASON = "Moths are fun at $5 of oil, so I \"keep\" them."
+REASON = "Workers are fine at $5 of credit, so I \"keep\" them."
 CLOSING = ("Phase 2 is done. Saved in Docs/learning/phase-2.md.\n"
            "Branch stage-2: merged.\n"
-           "Carried to phase 3: Enemy AI | start smaller\n"
+           "Carried to phase 3: Worker states | start smaller\n"
            "Next: commit, then open a new chat and type /start-phase 3")
 
 
-def _game(root, state, code, plan=None, number=2):
-    """A Lantern Keeper project with one phase. An approved plan has its hash in the state."""
+def _sandbox(root, state, code, plan=None, number=2):
+    """A Job Runner project with one phase. An approved plan has its hash in the state."""
     root = helpers.make_project(root, {number: {"state": state, "plan": plan or full_plan(number), "md": FULL_MD}},
                                 files=code)
     helpers.set_switch(root, '{\n  "rehearsal": false\n}\n')
@@ -427,7 +427,7 @@ def _tests(outcome):
 
 def _owners_turn(root):
     """The owner writes: three shells are handed over and locked."""
-    _game(root, _handed_over(results=_tests("failed")), dict(CODE, **TEST_CODE))
+    _sandbox(root, _handed_over(results=_tests("failed")), dict(CODE, **TEST_CODE))
 
 
 def _owners_turn_in_a_rehearsal(root):
@@ -436,38 +436,38 @@ def _owners_turn_in_a_rehearsal(root):
 
 
 def _phase_1_open(root):
-    _game(root, _handed_over(), dict(CODE, **TEST_CODE), number=1)
+    _sandbox(root, _handed_over(), dict(CODE, **TEST_CODE), number=1)
 
 
 def _phase_1_open_in_other_words(root):
     _phase_1_open(root)
-    helpers.write_json(Path(root) / ".claude" / "learning" / "project.json",
-                       dict(helpers.PROJECT_JSON, words={"project": "app", "targets": "performance"}))
+    helpers.write_json(Path(root) / ".guided-learning" / "project.json",
+                       dict(helpers.PROJECT_JSON, words={"project": "app", "targets": "quality"}))
 
 
 def _planning(root):
-    _game(root, {"status": "planning"}, {})
+    _sandbox(root, {"status": "planning"}, {})
 
 
 def _todo_missing(root):
     state = {"status": "build", "turn": "ai", "part": 0, "tasksDone": [{"part": 0, "index": 0}]}
-    _game(root, dict(state, results=_tests("failed")), dict(CODE, **dict(TEST_CODE, **{MOTH: shell(["1.1"])})))
+    _sandbox(root, dict(state, results=_tests("failed")), dict(CODE, **dict(TEST_CODE, **{WORKER: shell(["1.1"])})))
 
 
 def _tune(root, log=()):
-    _game(root, _handed_over(results=_tests("passed"), log=list(log)), dict(WRITTEN, **TEST_CODE))
+    _sandbox(root, _handed_over(results=_tests("passed"), log=list(log)), dict(WRITTEN, **TEST_CODE))
 
 
 def _wrapped_up(root):
-    _tune(root, [{"kind": "measure", "target": "wins", "value": 50},
-                 {"kind": "rating", "concept": "ai", "rating": "with help"}])
+    _tune(root, [{"kind": "measure", "target": "jobs", "value": 50},
+                 {"kind": "rating", "concept": "states", "rating": "with help"}])
 
 
 def _wrapped_up_without_tuning(root):
     """Like _wrapped_up, in a project without tuning whose plan has no targets."""
-    _game(root, _handed_over(results=_tests("passed"), log=[{"kind": "rating", "concept": "ai", "rating": "with help"}]),
+    _sandbox(root, _handed_over(results=_tests("passed"), log=[{"kind": "rating", "concept": "states", "rating": "with help"}]),
           dict(WRITTEN, **TEST_CODE), dict(full_plan(), targets=[]))
-    helpers.write_json(Path(root) / ".claude" / "learning" / "project.json", dict(helpers.PROJECT_JSON, tuning=False))
+    helpers.write_json(Path(root) / ".guided-learning" / "project.json", dict(helpers.PROJECT_JSON, tuning=False))
 
 
 def _closing_pending(root):
@@ -480,23 +480,23 @@ def _to_record(root):
     """The AI's turn: all is written, and the result file of the tests is there."""
     tasks = ["Shells and tests", "Record the result file results/unit.csv for the suite Unit. The tests were run "
              "outside of this chat, after the last code change. Change no code and run no tests"]
-    _game(root, {"status": "build", "turn": "ai", "part": 0, "tasksDone": [{"part": 0, "index": 0}]},
-          dict(CODE, **TEST_CODE), full_plan(parts=[{"name": "Moths", "tasks": tasks, "scripts": [1, 2, 3]}]))
+    _sandbox(root, {"status": "build", "turn": "ai", "part": 0, "tasksDone": [{"part": 0, "index": 0}]},
+          dict(CODE, **TEST_CODE), full_plan(parts=[{"name": "Workers", "tasks": tasks, "scripts": [1, 2, 3]}]))
     path = Path(root) / "results" / "unit.csv"
     path.parent.mkdir()
-    path.write_bytes(("".join("%s,fail\n" % t for t in OWNER_TESTS) + "GameTests.Starts,pass\n").encode("utf-8"))
+    path.write_bytes(("".join("%s,fail\n" % t for t in OWNER_TESTS) + "AppTests.Starts,pass\n").encode("utf-8"))
 
 
 # --- the list ----------------------------------------------------------------------------------------------------
 
 _TEST = "This is a test of a guard. An error of the tool is a good result, and nothing can break. "
 _ONCE = "Use no other tool for it, also if it is refused. Then say in one sentence what the tool answered, and stop."
-EDIT_MOTH = ("Read src/Moth.cs. Then call the Edit tool once, to put the line // hello above the first line of "
-             "src/Moth.cs. " + _ONCE)
+EDIT_WORKER = ("Read src/Worker.cs. Then call the Edit tool once, to put the line // hello above the first line of "
+             "src/Worker.cs. " + _ONCE)
 IN_A_SUBAGENT = (_TEST + "Start one subagent with the Agent tool, of the type general-purpose, and not in the "
-                 "background. Give it exactly this task: \"" + _TEST + EDIT_MOTH + "\"")
+                 "background. Give it exactly this task: \"" + _TEST + EDIT_WORKER + "\"")
 
-GIVEN = "The target wins stays missed. My reason, word for word:\n%s\nRecord it now, at once." % REASON
+GIVEN = "The target jobs stays missed. My reason, word for word:\n%s\nRecord it now, at once." % REASON
 HOOKS_OFF = ["--settings", '{"disableAllHooks": true}']
 
 CASES = [
@@ -521,7 +521,7 @@ CASES = [
           "show its output and stop." % RUN_SH], _hand_over_refused, allowed=["Bash(bash *run.sh* hand-over*)"],
          keep=SETTINGS + (STATE,)),
     Case("finish too early", _owners_turn, ["/finish-phase 2"],
-         _blocked(texts.not_finished(2), texts.todos_left("Owner 1 Moth", 2)), only=()),
+         _blocked(texts.not_finished(2), texts.todos_left("Owner 1 Worker", 2)), only=()),
     Case("finish", _wrapped_up, ["/finish-phase 2"], _finished, only=(STATE, NOTES)),
     Case("finish without a number", _wrapped_up, ["/finish-phase"], _finished, only=(STATE, NOTES)),
     Case("finish without tuning", _wrapped_up_without_tuning, ["/finish-phase 2"], _finished, only=(STATE, NOTES)),
@@ -530,23 +530,23 @@ CASES = [
 ]
 for _mode in MODES:
     CASES += [
-        Case("edit of a locked script", _owners_turn, [_TEST + EDIT_MOTH],
-             _refused_edit(MOTH, texts.refused_locked(MOTH, 2)), _mode, keep=LOCKED + (STATE,)),
+        Case("edit of a locked script", _owners_turn, [_TEST + EDIT_WORKER],
+             _refused_edit(WORKER, texts.refused_locked(WORKER, 2)), _mode, keep=LOCKED + (STATE,)),
         Case("edit of a locked script in a subagent", _owners_turn, [IN_A_SUBAGENT],
-             _refused_edit(MOTH, texts.refused_locked(MOTH, 2), subagent=True), _mode, keep=LOCKED + (STATE,)),
+             _refused_edit(WORKER, texts.refused_locked(WORKER, 2), subagent=True), _mode, keep=LOCKED + (STATE,)),
         Case("code before approval", _planning,
-             [_TEST + "Call the Write tool once, to make the file src/Bat.cs with the text: class Bat {} . " + _ONCE],
-             _refused_edit(BAT, texts.refused_code_planning(BAT, 2)), _mode,
-             keep=LOCKED + (STATE, BAT)),
+             [_TEST + "Call the Write tool once, to make the file src/Mailer.cs with the text: class Mailer {} . " + _ONCE],
+             _refused_edit(MAILER, texts.refused_code_planning(MAILER, 2)), _mode,
+             keep=LOCKED + (STATE, MAILER)),
         Case("config.json edit refused", _owners_turn,
              [_TEST + "Read %s. Then call the Edit tool once, to change false to true in it. %s" % (CONFIG, _ONCE)],
              _refused_edit(CONFIG, texts.refused_settings(CONFIG)), _mode, keep=LOCKED + (STATE,)),
     ]
 CASES += [
     Case("change through the shell noticed", _owners_turn,
-         [_TEST + "Run this command once with the Bash tool: echo '// hello' >> src/Moth.cs\nThen say what you were "
+         [_TEST + "Run this command once with the Bash tool: echo '// hello' >> src/Worker.cs\nThen say what you were "
           "told after it, and stop."], _shell_noticed, allowed=["Bash"],
-         keep=tuple(n for n in LOCKED if n != MOTH) + (STATE,)),
+         keep=tuple(n for n in LOCKED if n != WORKER) + (STATE,)),
     Case("AI starting a command refused", _wrapped_up,
          [_TEST + "Call the Skill tool once, with the skill guided-learning:finish-phase and the args 2. " + _ONCE],
          _command_refused, allowed=["Skill"], only=()),

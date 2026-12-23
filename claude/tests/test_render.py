@@ -61,27 +61,27 @@ class StatusTextTests(Base):
         ]) + "\n")
 
     def test_gone_todos_with_a_failing_test_is_in_progress_and_names_it(self):
-        s = script(1, "Moth", ["1.1"], ["MothTests.A", "MothTests.B"])
-        res = {"results": {"Unit": suite_result({"MothTests.A": "passed", "MothTests.B": "failed"})}}
-        text = self.show(plan([s]), {"src/Moth.cs": shell([])}, res)
-        self.assertEqual(text.splitlines()[1], "  Owner 1 Moth  in progress  tests 1/2  failing: MothTests.B")
+        s = script(1, "Worker", ["1.1"], ["WorkerTests.A", "WorkerTests.B"])
+        res = {"results": {"Unit": suite_result({"WorkerTests.A": "passed", "WorkerTests.B": "failed"})}}
+        text = self.show(plan([s]), {"src/Worker.cs": shell([])}, res)
+        self.assertEqual(text.splitlines()[1], "  Owner 1 Worker  in progress  tests 1/2  failing: WorkerTests.B")
 
     def test_ai_turn_names_build_phase(self):
-        text = self.show(plan([script(1, "Moth", ["1.1"], [])]), {}, {"turn": None})
+        text = self.show(plan([script(1, "Worker", ["1.1"], [])]), {}, {"turn": None})
         self.assertIn("It is the AI's turn", text)
         self.assertIn("/build-phase", text)
         self.assertTrue(text.endswith(texts.next_line("build-phase", 2) + "\n"))
 
     def test_unknown_says_why(self):
-        s = script(1, "Moth", ["1.1"], ["MothTests.A"])
-        old = {"results": {"Unit": suite_result({"MothTests.A": "passed"}, helpers.OLD)}}
-        text = self.show(plan([s]), {"src/Moth.cs": shell([])}, old)
+        s = script(1, "Worker", ["1.1"], ["WorkerTests.A"])
+        old = {"results": {"Unit": suite_result({"WorkerTests.A": "passed"}, helpers.OLD)}}
+        text = self.show(plan([s]), {"src/Worker.cs": shell([])}, old)
         self.assertIn(texts.WHY["old"], text)
 
     def test_wrong_branch_shows_only_that(self):
-        s = script(1, "Moth", ["1.1"], [])
+        s = script(1, "Worker", ["1.1"], [])
         with mock.patch.object(state, "current_branch", return_value="main"):
-            text = self.show(plan([s]), {"src/Moth.cs": shell(["1.1"])})
+            text = self.show(plan([s]), {"src/Worker.cs": shell(["1.1"])})
         self.assertEqual(text, "\n".join([
             "Phase 2 - build",
             "Wrong branch: this phase is on stage-2, but main is checked out. Switch with: git switch stage-2",
@@ -89,28 +89,28 @@ class StatusTextTests(Base):
         ]) + "\n")
 
     def test_lost_todo_and_problem_are_shown(self):
-        s = script(1, "Moth", ["1.1", "1.2"], [])
-        text = self.show(plan([s]), {"src/Moth.cs": shell(["1.1"])}, {"turn": None})
-        self.assertIn(texts.lost_todo("1.2", "Owner 1 Moth", "src/Moth.cs"), text)
+        s = script(1, "Worker", ["1.1", "1.2"], [])
+        text = self.show(plan([s]), {"src/Worker.cs": shell(["1.1"])}, {"turn": None})
+        self.assertIn(texts.lost_todo("1.2", "Owner 1 Worker", "src/Worker.cs"), text)
 
     def test_then_line_without_targets(self):
-        s = script(1, "Moth", ["1.1"], [])
-        text = self.show(plan([s]), {"src/Moth.cs": shell(["1.1"])})
+        s = script(1, "Worker", ["1.1"], [])
+        text = self.show(plan([s]), {"src/Worker.cs": shell(["1.1"])})
         self.assertIn("\nThen: wrap-up\n", text)
         self.assertNotIn("tune", text)
 
     def test_then_line_with_targets_and_tuning_off(self):
-        s = script(1, "Moth", ["1.1"], [])
+        s = script(1, "Worker", ["1.1"], [])
         root = helpers.make_project(self.tmp, phases={2: {"state": {"status": "build", "branch": "stage-2",
                                                                     "turn": "owner", "part": 0},
                                                           "plan": plan([s], targets=TARGETS[:1])}},
-                                    files={"src/Moth.cs": shell(["1.1"])}, settings={"tuning": False})
+                                    files={"src/Worker.cs": shell(["1.1"])}, settings={"tuning": False})
         text = render.status(state.compute(project.find(root), 2))
         self.assertIn("\nThen: tune (0 of 1 target), wrap-up\n", text)
 
     def test_tune_and_wrap_up(self):
-        s = script(1, "Moth", ["1.1"], [])
-        files = {"src/Moth.cs": shell([])}
+        s = script(1, "Worker", ["1.1"], [])
+        files = {"src/Worker.cs": shell([])}
         tune = self.show(plan([s], targets=TARGETS), files, {"results": {"Unit": suite_result({"x.y": "passed"})}})
         self.assertTrue(tune.startswith("Phase 2 - tune "))
         self.assertIn("Then: wrap-up", tune)
@@ -118,12 +118,12 @@ class StatusTextTests(Base):
         self.assertNotIn(texts.SURPRISED_MISSING, tune)   # "Then: wrap-up" covers it
         self.assertTrue(tune.endswith(texts.next_line("summarize-phase", 2) + "\n"))
         stored = {"results": {"Unit": suite_result({"x.y": "passed"})},
-                  "log": [{"kind": "rating", "concept": "ai", "rating": "with help"}]}
+                  "log": [{"kind": "rating", "concept": "states", "rating": "with help"}]}
         open_ = self.show(plan([s]), files, stored)
         self.assertIn(texts.SURPRISED_MISSING, open_)
         self.assertTrue(open_.endswith(texts.next_line("summarize-phase", 2) + "\n"))
         helpers.make_project(self.tmp, phases={2: {"md": helpers.FULL_MD}})
-        p = dict(plan([s]), questions=[{"id": "q1", "concept": "ai", "text": "?", "points": ["x"]}])
+        p = dict(plan([s]), questions=[{"id": "q1", "concept": "states", "text": "?", "points": ["x"]}])
         changed = self.show(p, files, dict(stored, planHash="0" * 64))
         self.assertIn(texts.plan_changed(2, "phase-2.plan.json"), changed)
         self.assertTrue(changed.endswith(texts.next_line("approve-phase", 2) + "\n"))
@@ -132,7 +132,7 @@ class StatusTextTests(Base):
         self.assertTrue(wrap.endswith(texts.next_line("finish-phase", 2) + "\n"))
 
     def test_planning_done_and_skipped(self):
-        s = script(1, "Moth", ["1.1"], [])
+        s = script(1, "Worker", ["1.1"], [])
         planning = self.show(plan([s]), {}, {"status": "planning"})
         self.assertTrue(planning.endswith(texts.next_line("start-phase", 2) + "\n"))   # the plan has gaps
         planning = self.show(helpers.full_plan(), {}, {"status": "planning"})
@@ -167,7 +167,7 @@ class OneLineTests(unittest.TestCase):
 
     def test_one_line_rehearsal(self):
         proj, root = self.project(True)
-        helpers.write_json(root / ".claude" / "learning" / "local" / "seen.json", {"mtime": 1.0, "run": 4})
+        helpers.write_json(root / ".guided-learning" / "local" / "seen.json", {"mtime": 1.0, "run": 4})
         self.assertEqual(render.one_line(proj), self.on)
 
     def test_rehearsal_without_seen_file_is_run_one(self):
@@ -188,7 +188,7 @@ class OneLineTests(unittest.TestCase):
         self.assertRegex(render.one_line(proj), r"^Learning hooks: on \(\d+\.\d+\.\d+ [0-9a-f]{6}\)$")
 
 
-APP = texts.Words("app", "performance")
+APP = texts.Words("app", "quality")
 D = texts.DEFAULT_WORDS
 
 
@@ -196,63 +196,63 @@ class WordsTests(unittest.TestCase):
     """Each text with the default words is today's text, word for word; with other words it uses them."""
 
     def test_gap_no_target(self):
-        self.assertEqual(texts.gap_no_target(D), "No balance target.")
-        self.assertEqual(texts.gap_no_target(APP), "No performance target.")
+        self.assertEqual(texts.gap_no_target(D), "No performance target.")
+        self.assertEqual(texts.gap_no_target(APP), "No quality target.")
 
     def test_planning_started(self):
         self.assertEqual(texts.planning_started(2, "P", "M", D, True), (
             'Phase 2 is being planned. No code is written in this step.\nPlan it with the owner and fill in P: concepts, '
-            'owner scripts (3 to 5, each with path, concept, TODO numbers and tests), parts with tasks, balance targets '
+            'owner scripts (3 to 5, each with path, concept, TODO numbers and tests), parts with tasks, performance targets '
             '(measure, settings, min or max) and wrap-up questions with points. Decisions go to "Notes for later" in '
             'M.\nIf this phase may have no tuning, ask the owner; then set "tuning": false in the plan and leave the '
             'targets out.\nThe owner accepts the plan with /approve-phase 2, which checks that all of this is there.'))
-        self.assertIn(" performance targets (measure", texts.planning_started(2, "P", "M", APP, True))
+        self.assertIn(" quality targets (measure", texts.planning_started(2, "P", "M", APP, True))
 
-    def test_score_balance(self):
-        self.assertEqual(texts.score_balance(2, 3, D), "Balance: 2/3 targets met.")
-        self.assertEqual(texts.score_balance(2, 3, APP), "Performance: 2/3 targets met.")
-        self.assertEqual(texts.score_balance(0, 1, texts.Words("app", "real-time")), "Real-time: 0/1 targets met.")
+    def test_score_targets(self):
+        self.assertEqual(texts.score_targets(2, 3, D), "Performance: 2/3 targets met.")
+        self.assertEqual(texts.score_targets(2, 3, APP), "Quality: 2/3 targets met.")
+        self.assertEqual(texts.score_targets(0, 1, texts.Words("app", "real-time")), "Real-time: 0/1 targets met.")
 
     def test_capitalized(self):
-        self.assertEqual([texts.capitalized(w) for w in ("balance", "web app", "x", "iOS")],
-                         ["Balance", "Web app", "X", "IOS"])
+        self.assertEqual([texts.capitalized(w) for w in ("performance", "web app", "x", "iOS")],
+                         ["Performance", "Web app", "X", "IOS"])
 
     def test_setup_texts(self):
         self.assertEqual(texts.setup_settings_by_hand(D), (
-            "This game was set up before, so its own settings count. To change one, the owner edits "
-            ".claude/learning/project.json by hand."))
+            "This project was set up before, so its own settings count. To change one, the owner edits "
+            ".guided-learning/project.json by hand."))
         self.assertTrue(texts.setup_settings_by_hand(APP).startswith("This app was set up before"))
         self.assertEqual(texts.setup_key("docs", True, D), (
-            '"docs" is wrong. It must be a folder of the game for the phase files, like "Docs/learning", '
-            'and not in .claude.'))
+            '"docs" is wrong. It must be a folder of the project for the phase files, like "Docs/learning", '
+            'and not in .guided-learning.'))
         self.assertEqual(texts.setup_key("code", False, D),
-                         '"code" is missing. It must be a list of code folders of the game, like ["src"].')
+                         '"code" is missing. It must be a list of code folders of the project, like ["src"].')
         self.assertIn("code folders of the app", texts.setup_key("code", False, APP))
         self.assertEqual(texts.setup_elsewhere("R", D),
-                         "This folder is inside the game at R, which is set up already. Run setup there.")
+                         "This folder is inside the project at R, which is set up already. Run setup there.")
         self.assertIn("inside the app at R", texts.setup_elsewhere("R", APP))
         self.assertEqual(texts.setup_ignored(D), (
-            "Git ignores .claude/learning/project.json because of a line in .gitignore, so the settings would not be "
-            "saved with the game. Change that line. With .claude/ for example: write .claude/* and below it "
-            "!.claude/learning/"))
+            "Git ignores .guided-learning/project.json because of a line in .gitignore, so the settings would not be "
+            "saved with the project. Change that line. With .guided-learning/ for example: write .guided-learning/* and below it "
+            "!.guided-learning/project.json"))
         self.assertIn("saved with the app.", texts.setup_ignored(APP))
 
     def test_rehearsal_texts(self):
-        self.assertEqual(texts.rehearsal_short(4, D), "REHEARSAL run 4. This is the fake project, not your game.")
+        self.assertEqual(texts.rehearsal_short(4, D), "REHEARSAL run 4. This is the fake project, not your project.")
         self.assertEqual(texts.rehearsal_short(4, APP), "REHEARSAL run 4. This is the fake project, not your app.")
-        self.assertTrue(texts.rehearsal_rules(4, "S", D).endswith("use no git, and leave the real game alone."))
+        self.assertTrue(texts.rehearsal_rules(4, "S", D).endswith("use no git, and leave the real project alone."))
         self.assertTrue(texts.rehearsal_rules(4, "S", APP).endswith("use no git, and leave the real app alone."))
 
-    def test_no_game_word_left(self):
-        """Only DEFAULT_WORDS may say game or balance; comments and docstrings do not count."""
+    def test_no_default_word_left(self):
+        """Only DEFAULT_WORDS may say performance; comments and docstrings do not count."""
         import ast
         tree = ast.parse(Path(texts.__file__).read_text(encoding="utf-8"))
         docstrings = {id(n.body[0].value) for n in ast.walk(tree)
                       if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef)) and n.body
                       and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
         found = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)
-                 and id(n) not in docstrings and re.search(r"\b(game|games|balance)\b", n.value, re.I)]
-        self.assertEqual(sorted(found), ["balance", "game"], found)
+                 and id(n) not in docstrings and re.search(r"\bperformance\b", n.value, re.I)]
+        self.assertEqual(sorted(found), ["performance"], found)
 
 
 class TextTests(unittest.TestCase):

@@ -55,12 +55,12 @@ class LogTests(Base):
     def test_every_kind_is_stored(self):
         self.add("help", script="1", level="4")
         self.assertEqual(self.last(), {"kind": "help", "script": 1, "level": 4})
-        self.add("measure", target="wins", value="47.5")
-        self.assertEqual(self.last(), {"kind": "measure", "target": "wins", "value": 47.5})
-        self.add("reason", target="wins", text=" fun anyway ")
-        self.assertEqual(self.last(), {"kind": "reason", "target": "wins", "text": "fun anyway"})
-        self.add("rating", concept="ai", rating="can't yet")
-        self.assertEqual(self.last(), {"kind": "rating", "concept": "ai", "rating": "can't yet"})
+        self.add("measure", target="jobs", value="47.5")
+        self.assertEqual(self.last(), {"kind": "measure", "target": "jobs", "value": 47.5})
+        self.add("reason", target="jobs", text=" fine anyway ")
+        self.assertEqual(self.last(), {"kind": "reason", "target": "jobs", "text": "fine anyway"})
+        self.add("rating", concept="states", rating="can't yet")
+        self.assertEqual(self.last(), {"kind": "rating", "concept": "states", "rating": "can't yet"})
         self.add("note", text="the tests are slow")
         self.assertEqual(self.last(), {"kind": "note", "text": "the tests are slow"})
 
@@ -73,28 +73,28 @@ class LogTests(Base):
 
     def test_rejects_unknown_script_target_and_concept(self):
         self.assertIn("9", self.rejects("help", script=9, level=1))
-        self.assertIn("fun", self.rejects("measure", target="fun", value=1))
-        self.rejects("reason", target="fun", text="x")
+        self.assertIn("other", self.rejects("measure", target="other", value=1))
+        self.rejects("reason", target="other", text="x")
 
     def test_rating_of_unknown_concept(self):
         self.assertIn("sound", self.rejects("rating", concept="sound", rating="with help"))
 
     def test_rejects_unknown_rating(self):
-        self.assertIn("on my own", self.rejects("rating", concept="ai", rating="good"))
+        self.assertIn("on my own", self.rejects("rating", concept="states", rating="good"))
 
     def test_rejects_missing_and_unknown_fields(self):
         self.assertIn("level", self.rejects("help", script=1))
         self.assertIn("who", self.rejects("help", script=1, level=1, who="x"))
         for text in ("", "   "):
             self.rejects("note", text=text)
-            self.rejects("reason", target="wins", text=text)
+            self.rejects("reason", target="jobs", text=text)
 
     def test_rejects_values_that_are_no_number(self):
         for value in ("many", "nan", "inf", "", True):
-            self.rejects("measure", target="wins", value=value)
+            self.rejects("measure", target="jobs", value=value)
 
     def tweak(self, predicted, before, after, **more):
-        fields = dict(change="Moth.speed 4 to 5", predicted=predicted, target="wins", before=before, after=after)
+        fields = dict(change="Worker.speed 4 to 5", predicted=predicted, target="jobs", before=before, after=after)
         fields.update(more)
         return self.add("tweak", **fields)
 
@@ -106,14 +106,14 @@ class LogTests(Base):
             entry = self.last()
             self.assertIs(entry["right"], right, (predicted, before, after))
             self.assertIn("right" if right else "wrong", reply)
-        self.assertEqual(entry, {"kind": "tweak", "change": "Moth.speed 4 to 5", "predicted": "none",
-                                 "target": "wins", "before": 40, "after": 41, "right": False})
+        self.assertEqual(entry, {"kind": "tweak", "change": "Worker.speed 4 to 5", "predicted": "none",
+                                 "target": "jobs", "before": 40, "after": 41, "right": False})
 
     def test_tweak_is_checked(self):
-        for bad in ({"predicted": "sideways"}, {"target": "fun"}, {"before": "x"}, {"change": " "}):
+        for bad in ({"predicted": "sideways"}, {"target": "other"}, {"before": "x"}, {"change": " "}):
             with self.assertRaises(log.LogError):
                 self.tweak(**dict({"predicted": "up", "before": 1, "after": 2}, **bad))
-        self.rejects("tweak", change="x", predicted="up", target="wins", before=1, after=2, right=True)
+        self.rejects("tweak", change="x", predicted="up", target="jobs", before=1, after=2, right=True)
 
     def test_the_sixth_tweak_says_so_and_later_ones_are_kept(self):
         replies = [self.tweak("up", 1, 2) for _ in range(7)]
@@ -152,15 +152,15 @@ class LogTests(Base):
         self.assertEqual(sorted(int(e["text"]) for e in self.data()["log"]), list(range(12)))
 
     def test_explained_rating_is_stored(self):
-        self.add("rating", concept="ai", rating="explained")
+        self.add("rating", concept="states", rating="explained")
         entry = self.data()["log"][-1]
         self.assertEqual({k: entry[k] for k in ("kind", "concept", "rating")},
-                         {"kind": "rating", "concept": "ai", "rating": "explained"})
+                         {"kind": "rating", "concept": "states", "rating": "explained"})
 
     def test_status_reads_what_the_log_writes(self):
         self.add("help", script="1", level="3")
-        self.add("measure", target="wins", value="50")
-        self.add("rating", concept="ai", rating="with help")
+        self.add("measure", target="jobs", value="50")
+        self.add("rating", concept="states", rating="with help")
         s = state.compute(self.project, 2)
         self.assertEqual((s.scripts[0].help, s.targets_met), (3, 1))
         self.assertEqual(s.wrap_items, [])
@@ -226,7 +226,7 @@ class CliTests(Base):
         self.make()
         code, out = self.cli("log", "note", "text=a = b, ü")
         self.assertEqual((code, self.data()["log"][0]["text"]), (0, "a = b, ü"), out)
-        code, out = self.cli("log", "rating", "concept=ai", "rating=can't yet", "phase=2")
+        code, out = self.cli("log", "rating", "concept=states", "rating=can't yet", "phase=2")
         self.assertEqual(code, 0, out)
         for args in (("help", "script=1", "level=5"), ("hint",), (), ("note", "text"), ("note", "text=a", "text=b"),
                      ("note", "text=a", "phase=x"), ("note", "text=a", "phase=9"), ("note", "kind=help", "text=a"),
@@ -236,21 +236,21 @@ class CliTests(Base):
             self.assertTrue(out.strip())
         self.assertEqual(len(self.data()["log"]), 2)
 
-    OWN_WORDS = "the `Moth.speed` costs $5, \"too\" much: it's $HOME \\n \u00fc\u2713"
+    OWN_WORDS = "the `Worker.speed` costs $5, \"too\" much: it's $HOME \\n \u00fc\u2713"
 
     def test_a_field_is_read_from_stdin(self):
         self.make()
         for end in ("\n", "\r\n", ""):
-            code, out = self.cli("log", "reason", "target=wins", "text=-", "phase=2",
+            code, out = self.cli("log", "reason", "target=jobs", "text=-", "phase=2",
                                  given=(self.OWN_WORDS + end).encode("utf-8"))
             self.assertEqual((code, self.data()["log"][-1]["text"]), (0, self.OWN_WORDS), out)
-        code, out = self.cli("log", "tweak", "change=-", "predicted=up", "target=wins", "before=40", "after=45",
+        code, out = self.cli("log", "tweak", "change=-", "predicted=up", "target=jobs", "before=40", "after=45",
                              given="one\ntwo\n".encode("utf-8"))
         self.assertEqual((code, self.data()["log"][-1]["change"]), (0, "one\ntwo"), out)
 
     def test_bad_stdin_is_refused(self):
         self.make()
-        for args, given in ((("tweak", "change=-", "predicted=-", "target=wins", "before=1", "after=2"), b"up"),
+        for args, given in ((("tweak", "change=-", "predicted=-", "target=jobs", "before=1", "after=2"), b"up"),
                             (("note", "text=-"), b""), (("note", "text=-"), b"\n"), (("note", "text=-"), b"\xff\xfe")):
             code, out = self.cli("log", *args, given=given)
             self.assertEqual(code, 1, args)
@@ -260,19 +260,19 @@ class CliTests(Base):
     @unittest.skipUnless(BASH, "bash not available")
     def test_the_heredoc_of_the_skill_keeps_the_words(self):
         self.make()
-        line = "bash \"%s\" log reason target=wins text=- phase=2 <<'END'\n%s\nEND\n" % (RUN_SH, self.OWN_WORDS)
+        line = "bash \"%s\" log reason target=jobs text=- phase=2 <<'END'\n%s\nEND\n" % (RUN_SH, self.OWN_WORDS)
         done = subprocess.run([BASH, "-s"], input=line.encode("utf-8"), cwd=str(self.tmp), stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=60)
         self.assertEqual((done.returncode, self.data()["log"][-1]["text"]), (0, self.OWN_WORDS), done.stderr)
 
     def test_record_tests(self):
         self.make()
-        path = self.results_file("MothTests.Turns,pass\nMothTests.Dies,fail\n")
+        path = self.results_file("WorkerTests.Picks,pass\nWorkerTests.Stops,fail\n")
         code, out = self.cli("record-tests", "Unit", path)
         self.assertEqual(code, 0, out)
         self.assertIn("1 passed, 1 failed", out)
         self.assertEqual(self.data()["results"]["Unit"]["tests"],
-                         {"MothTests.Turns": "passed", "MothTests.Dies": "failed"})
+                         {"WorkerTests.Picks": "passed", "WorkerTests.Stops": "failed"})
         self.assertEqual(self.cli("record-tests", "Unit", "out.csv", "phase=2")[0], 0)
         for args in (("Play", path), ("Unit", "missing.xml"), ("Unit",), (), ("Unit", path, "phase=9"),
                      ("Unit", path, "more")):
@@ -284,12 +284,12 @@ class CliTests(Base):
         self.assertNotIn("results", self.data())
 
     def test_hand_over(self):
-        files = dict(TEST_CODE, **{"src/Moth.cs": shell(["1.1", "1.2"]), "src/Lamp.cs": shell(["2.1"])})
+        files = dict(TEST_CODE, **{"src/Worker.cs": shell(["1.1", "1.2"]), "src/Cache.cs": shell(["2.1"])})
         self.make({"turn": "ai"}, files=files)
         code, out = self.cli("hand-over")
         self.assertEqual(code, 1)
         self.assertIn(texts.suite_not_recorded("Unit"), out)
-        path = self.results_file("MothTests.Turns,fail\nMothTests.Dies,fail\nLampTests.Glows,fail\nOther.A,pass\n")
+        path = self.results_file("WorkerTests.Picks,fail\nWorkerTests.Stops,fail\nCacheTests.Stores,fail\nOther.A,pass\n")
         self.cli("record-tests", "Unit", path)
         code, out = self.cli("hand-over", "2")
         self.assertEqual((code, out), (0, "Phase 2, part 1 handed over. Your turn: 2 scripts, 3 TODOs.\n"
@@ -304,18 +304,18 @@ class CliTests(Base):
             self.assertEqual(code, 1)
             self.assertIn("phase-2.json", out)
             self.assertIn("line 2", out)
-        (self.tmp / ".claude" / "learning" / "project.json").write_bytes(b"{")
+        (self.tmp / ".guided-learning" / "project.json").write_bytes(b"{")
         code, out = self.cli("status")
         self.assertEqual(code, 1)
         self.assertIn("project.json", out)
 
     def test_a_plan_of_wrong_types_is_one_line_and_no_traceback(self):
-        self.make({"turn": "ai"}, files={"src/Moth.cs": shell(["1.1", "1.2"])})
+        self.make({"turn": "ai"}, files={"src/Worker.cs": shell(["1.1", "1.2"])})
         p = full_plan(parts=TWO_PARTS)
         p["scripts"][0]["tests"] = [None]
         bad_tests = dict(p)
         for plan_, args in ((bad_tests, ("hand-over",)), (dict(full_plan(), targets=None), ("status",)),
-                            (dict(full_plan(), targets=[7]), ("log", "measure", "target=wins", "value=1")),
+                            (dict(full_plan(), targets=[7]), ("log", "measure", "target=jobs", "value=1")),
                             (dict(full_plan(), scripts="x"), ("hand-over",))):
             helpers.write_json(self.project.plan_path(2), plan_)
             code, out = self.cli(*args)   # cli() also checks that stderr is empty
@@ -330,7 +330,7 @@ class CliTests(Base):
 
     def test_the_cli_works_on_the_rehearsal(self):
         self.make()
-        rehearsal = self.tmp / ".claude" / "learning" / "rehearsal"
+        rehearsal = self.tmp / ".guided-learning" / "rehearsal"
         helpers.make_project(rehearsal, phases={4: {"state": {"status": "planning"}}})
         helpers.set_switch(self.tmp, '{"rehearsal": true}')
         helpers.mark_seen(self.tmp)

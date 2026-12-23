@@ -15,7 +15,7 @@ from helpers import FULL_MD, TEST_CODE, full_plan, shell, suite_result
 from gl import commands, hooks, log, project, render, results, state, store, texts
 
 ROOT = Path(__file__).resolve().parent.parent
-MOTH = shell(["1.1", "1.2"])
+WORKER = shell(["1.1", "1.2"])
 
 
 def find_bash():
@@ -44,7 +44,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(os.path.realpath(tempfile.mkdtemp()))
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.root = self.tmp / "game"
+        self.root = self.tmp / "project"
         for name, fn in (("current_branch", lambda p: "stage-2"), ("is_merged", lambda p, b: True)):
             patcher = mock.patch.object(state, name, side_effect=fn)
             patcher.start()
@@ -54,18 +54,18 @@ class Base(unittest.TestCase):
 
     def make(self, stored=None, files=None, plan=None, n=2, settings=None, root=None):
         root = root or self.root
-        st = {"status": "build", "turn": "owner", "part": 0, "locked": ["src/Moth.cs"]}
+        st = {"status": "build", "turn": "owner", "part": 0, "locked": ["src/Worker.cs"]}
         st.update(stored or {})
         st = {k: v for k, v in st.items() if v is not None}
         helpers.make_project(root, phases={n: {"state": st, "plan": plan or full_plan(n), "md": FULL_MD}},
-                             files=files if files is not None else {"src/Moth.cs": MOTH, "src/Other.cs": "class O {}\n"},
+                             files=files if files is not None else {"src/Worker.cs": WORKER, "src/Other.cs": "class O {}\n"},
                              settings=settings)
         return project.find(root)
 
     def rehearse(self, stored=None):
         """Switch rehearsal on, with a fake project of one locked file."""
-        fake = self.root / ".claude" / "learning" / "rehearsal"
-        self.make(stored or {"locked": ["src/Fake.cs"]}, files={"src/Fake.cs": MOTH}, root=fake)
+        fake = self.root / ".guided-learning" / "rehearsal"
+        self.make(stored or {"locked": ["src/Fake.cs"]}, files={"src/Fake.cs": WORKER}, root=fake)
         helpers.set_switch(self.root, '{"rehearsal": true}')
         helpers.mark_seen(self.root)
         return fake
@@ -140,12 +140,12 @@ class SilentTests(Base):
 
     def test_unknown_event_answers_nothing(self):
         self.make()
-        (self.root / ".claude" / "learning" / "project.json").write_bytes(b"{")
+        (self.root / ".guided-learning" / "project.json").write_bytes(b"{")
         self.assertIsNone(self.call("Nonsense"))
 
     def test_project_found_from_a_subfolder(self):
         self.make()
-        self.denied(self.edit("Moth.cs", cwd=self.root / "src"), "src/Moth.cs")
+        self.denied(self.edit("Worker.cs", cwd=self.root / "src"), "src/Worker.cs")
 
 
 class SessionStartTests(Base):
@@ -176,13 +176,13 @@ class SessionStartTests(Base):
             self.call("SessionStart", session_id="chat-%d" % i)
         self.assertFalse(found.hooks_seen("chat-0"))
         self.assertTrue(found.hooks_seen("chat-%d" % (project.SESSIONS_KEPT + 4)))
-        self.assertEqual(len(store.read(found.root / ".claude" / "learning" / "local" / project.SESSIONS)),
+        self.assertEqual(len(store.read(found.root / ".guided-learning" / "local" / project.SESSIONS)),
                          project.SESSIONS_KEPT)
 
     def test_session_start_without_an_id_or_with_a_broken_record_still_gives_the_line(self):
         found = self.make()
         self.assertIn("systemMessage", self.call("SessionStart"))
-        broken = found.root / ".claude" / "learning" / "local" / project.SESSIONS
+        broken = found.root / ".guided-learning" / "local" / project.SESSIONS
         broken.parent.mkdir(parents=True, exist_ok=True)
         broken.write_text("{not json", encoding="utf-8")
         self.assertIn("systemMessage", self.call("SessionStart", session_id="chat-1"))
@@ -190,9 +190,9 @@ class SessionStartTests(Base):
 
 
 class PromptTests(Base):
-    CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")}, **TEST_CODE)
+    CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Worker", "Cache", "Importer")}, **TEST_CODE)
     PASSED = {t: "passed" for s in full_plan()["scripts"] for t in s["tests"]}
-    LOG = [{"kind": "measure", "target": "wins", "value": 50}, {"kind": "rating", "concept": "ai", "rating": "with help"}]
+    LOG = [{"kind": "measure", "target": "jobs", "value": 50}, {"kind": "rating", "concept": "states", "rating": "with help"}]
 
     def ready(self):
         found = self.make({"branch": "stage-2", "log": self.LOG, "results": {"Unit": suite_result(self.PASSED)}},
@@ -217,7 +217,7 @@ class PromptTests(Base):
 
     def test_a_command_after_a_note_of_the_editor_still_runs(self):
         found = self.make()
-        note = "<ide_opened_file>The user opened the file C:\\Game\\GemTests.cs in the IDE.</ide_opened_file>\n"
+        note = "<ide_opened_file>The user opened the file C:\\App\\GemTests.cs in the IDE.</ide_opened_file>\n"
         out = self.prompt(note + "/guided-learning:summarize-phase 2")
         self.assertEqual(out, {"hookSpecificOutput": {
             "hookEventName": "UserPromptSubmit", "additionalContext": commands.run(found, "summarize", "2").text}})
@@ -252,10 +252,10 @@ class PromptTests(Base):
 
 class LockedTests(Base):
     def spellings(self):
-        path = str(self.root / "src" / "Moth.cs")
+        path = str(self.root / "src" / "Worker.cs")
         found = {"plain": path,
-                 "relative": os.path.join("src", "Moth.cs"),
-                 "dots": os.path.join(str(self.root), "Docs", "..", "src", ".", "Moth.cs"),
+                 "relative": os.path.join("src", "Worker.cs"),
+                 "dots": os.path.join(str(self.root), "Docs", "..", "src", ".", "Worker.cs"),
                  "forward slashes": path.replace(os.sep, "/"),
                  "spaces around": "  " + path + " "}
         if os.name == "nt":
@@ -269,18 +269,18 @@ class LockedTests(Base):
         self.make()
         for name, path in self.spellings().items():
             for tool, rest in (("Edit", {"old_string": "class", "new_string": "struct"}),
-                               ("Write", {"content": MOTH + "x"}),
+                               ("Write", {"content": WORKER + "x"}),
                                ("MultiEdit", {"edits": [{"old_string": "class", "new_string": "struct"}]})):
                 with self.subTest(spelling=name, tool=tool):
-                    self.denied(self.pre(tool, file_path=path, **rest), "src/Moth.cs is locked", "hint")
-        self.denied(self.pre("NotebookEdit", notebook_path=str(self.root / "src" / "Moth.cs"), new_source="x"),
-                    "src/Moth.cs is locked")
-        self.assertFalse((self.root / ".claude" / "learning" / "local").exists(), "a refused edit has no snapshot")
+                    self.denied(self.pre(tool, file_path=path, **rest), "src/Worker.cs is locked", "hint")
+        self.denied(self.pre("NotebookEdit", notebook_path=str(self.root / "src" / "Worker.cs"), new_source="x"),
+                    "src/Worker.cs is locked")
+        self.assertFalse((self.root / ".guided-learning" / "local").exists(), "a refused edit has no snapshot")
 
     def test_locked_script_refused_through_the_home_folder(self):
         self.make()
         with mock.patch.dict(os.environ, {"HOME": str(self.tmp), "USERPROFILE": str(self.tmp)}):
-            self.denied(self.edit("~/game/src/Moth.cs"), "src/Moth.cs is locked")
+            self.denied(self.edit("~/project/src/Worker.cs"), "src/Worker.cs is locked")
 
     def test_locked_script_refused_through_a_link(self):
         self.make()
@@ -293,41 +293,41 @@ class LockedTests(Base):
                 os.symlink(str(self.root / "src"), str(link))
         except (OSError, ImportError, AttributeError):
             self.skipTest("no links here")
-        self.denied(self.edit(link / "Moth.cs"), "src/Moth.cs is locked")
-        self.denied(self.edit(link / "Moth.cs", cwd=self.tmp), "src/Moth.cs is locked")
+        self.denied(self.edit(link / "Worker.cs"), "src/Worker.cs is locked")
+        self.denied(self.edit(link / "Worker.cs", cwd=self.tmp), "src/Worker.cs is locked")
 
     def test_locked_path_in_the_state_may_be_spelled_differently(self):
-        self.make({"locked": ["src/../src/Moth.cs"]})
-        self.denied(self.edit("src/Moth.cs"), "locked")
+        self.make({"locked": ["src/../src/Worker.cs"]})
+        self.denied(self.edit("src/Worker.cs"), "locked")
 
     def test_locked_script_that_is_gone_stays_locked(self):
         self.make(files={})
-        self.denied(self.write("src/Moth.cs"), "locked")
+        self.denied(self.write("src/Worker.cs"), "locked")
 
     def test_unlocked_file_allowed(self):
         self.make()
         for path in ("src/Other.cs", "src/New.cs", "README.md", "Docs/learning/phase-2.md",
                      str(self.tmp / "elsewhere.cs")):
             self.allowed(self.write(path))
-        self.allowed(self.pre("Read", file_path=str(self.root / "src" / "Moth.cs")))
+        self.allowed(self.pre("Read", file_path=str(self.root / "src" / "Worker.cs")))
         self.allowed(self.pre("Bash", command="ls"))
 
     def test_done_and_skipped_phases_do_not_lock(self):
         for status in ("done", "skipped"):
-            self.make({"status": status}, files={"src/Moth.cs": "class Moth {}\n"})
-            self.allowed(self.edit("src/Moth.cs"))
+            self.make({"status": status}, files={"src/Worker.cs": "class Worker {}\n"})
+            self.allowed(self.edit("src/Worker.cs"))
 
     def test_second_locked_phase_counts(self):
         self.make({"status": "done", "locked": []}, n=1)
         self.make(n=2)
-        self.denied(self.edit("src/Moth.cs"), "phase 2")
+        self.denied(self.edit("src/Worker.cs"), "phase 2")
 
     def test_locked_script_of_a_phase_on_another_branch(self):
         self.make({"locked": []})
         if not helpers.git_init(self.root):
             self.skipTest("git is not available")
         helpers.git(self.root, "branch", "stage-3")
-        record = self.root / ".claude" / "learning" / "local" / "open.json"
+        record = self.root / ".guided-learning" / "local" / "open.json"
         helpers.write_json(record, {"3": {"branch": "stage-3", "locked": ["src/Other.cs"], "built": True}})
         text = self.denied(self.edit(self.root / "src" / ".." / "src" / "Other.cs"), "src/Other.cs is locked", "stage-3")
         self.assertIn("phase 3", text)
@@ -347,14 +347,14 @@ class LockedTests(Base):
         helpers.git(self.root, "switch", "-q", "-c", "stage-3")
         helpers.commit(self.root)
         helpers.git(self.root, "switch", "-q", "main")
-        helpers.write_json(self.root / ".claude" / "learning" / "local" / "open.json",
+        helpers.write_json(self.root / ".guided-learning" / "local" / "open.json",
                            {"3": {"branch": "stage-3", "done": True, "locked": ["src/Other.cs"]}})
         self.allowed(self.edit("src/Other.cs"))
         self.allowed(self.write("src/New.cs", tid="t2"))
 
     def test_the_local_record_is_guarded_and_not_reported(self):
         self.make()
-        record = self.root / ".claude" / "learning" / "local" / "open.json"
+        record = self.root / ".guided-learning" / "local" / "open.json"
         self.denied(self.write(record, "{}"), "learning script")
         self.pre("Bash")
         helpers.write_json(record, {"2": {"branch": "stage-2", "locked": [], "built": True}})
@@ -365,8 +365,8 @@ class LockedTests(Base):
         (self.tmp / "plain").mkdir()
         before = self.files()
         for cwd in (self.tmp / "plain", self.tmp):
-            self.denied(self.edit(self.root / "src" / "Moth.cs", cwd=cwd), "locked")
-            self.denied(self.write(self.root / ".claude" / "learning" / "config.json", cwd=cwd))
+            self.denied(self.edit(self.root / "src" / "Worker.cs", cwd=cwd), "locked")
+            self.denied(self.write(self.root / ".guided-learning" / "config.json", cwd=cwd))
             self.allowed(self.edit(self.root / "src" / "Other.cs", cwd=cwd))
         self.assertEqual(self.files(), before, "no snapshot outside of the project")
 
@@ -381,15 +381,15 @@ class LockedTests(Base):
             return real(path)
 
         with mock.patch.object(store, "read", read):
-            self.denied(self.edit(self.root / "src" / "Moth.cs", cwd=self.tmp / "plain"),
+            self.denied(self.edit(self.root / "src" / "Worker.cs", cwd=self.tmp / "plain"),
                         "guided-learning error: ", "project.json")
 
-    def test_edit_of_another_game_is_guarded(self):
+    def test_edit_of_another_project_is_guarded(self):
         self.make({"locked": []})
         other = self.tmp / "other"
-        self.make({"locked": ["src/Lamp.cs"]}, files={"src/Lamp.cs": MOTH}, root=other)
-        self.denied(self.edit(other / "src" / "Lamp.cs"), "src/Lamp.cs is locked")
-        self.assertFalse((other / ".claude" / "learning" / "local").exists())
+        self.make({"locked": ["src/Cache.cs"]}, files={"src/Cache.cs": WORKER}, root=other)
+        self.denied(self.edit(other / "src" / "Cache.cs"), "src/Cache.cs is locked")
+        self.assertFalse((other / ".guided-learning" / "local").exists())
 
     def test_edit_without_a_path_is_denied(self):
         self.make()
@@ -411,45 +411,45 @@ class TodoTests(Base):
                 ("MultiEdit", {"edits": [{"old_string": "class", "new_string": "struct"},
                                          {"old_string": "owner 1.1", "new_string": "owner 1.3"}]})):
             with self.subTest(tool=tool):
-                text = self.denied(self.pre(tool, file_path="src/Moth.cs", **rest), "TODO(owner 1.1)", "src/Moth.cs")
+                text = self.denied(self.pre(tool, file_path="src/Worker.cs", **rest), "TODO(owner 1.1)", "src/Worker.cs")
                 self.assertNotIn("1.2", text)
 
     def test_edits_that_keep_the_todos_are_allowed(self):
-        self.allowed(self.edit("src/Moth.cs"))
-        self.allowed(self.edit("src/Moth.cs", "do something", "hint: turn around", replace_all=True))
-        self.allowed(self.write("src/Moth.cs", shell(["1.2", "1.1", "1.3"])))
-        self.allowed(self.pre("MultiEdit", file_path="src/Moth.cs", edits=[
+        self.allowed(self.edit("src/Worker.cs"))
+        self.allowed(self.edit("src/Worker.cs", "do something", "hint: turn around", replace_all=True))
+        self.allowed(self.write("src/Worker.cs", shell(["1.2", "1.1", "1.3"])))
+        self.allowed(self.pre("MultiEdit", file_path="src/Worker.cs", edits=[
             {"old_string": self.LINE, "new_string": ""}, {"old_string": "class Shell {\n", "new_string": "X {\n" + self.LINE}]))
         self.allowed(self.write("src/New.cs", "class New {}\n"))
 
     def test_line_endings_do_not_matter(self):
-        path = self.root / "src" / "Moth.cs"
-        path.write_bytes(b"\xef\xbb\xbf" + MOTH.replace("\n", "\r\n").encode("utf-8"))
+        path = self.root / "src" / "Worker.cs"
+        path.write_bytes(b"\xef\xbb\xbf" + WORKER.replace("\n", "\r\n").encode("utf-8"))
         self.denied(self.edit(path, self.LINE + "    // TODO(owner 1.2)", "x"), "1.1), TODO(owner 1.2)")
         self.denied(self.edit(path, (self.LINE + "    // TODO(owner 1.2)").replace("\n", "\r\n"), "x"), "1.1")
 
     def test_text_that_is_not_there_is_left_to_the_tool(self):
-        self.allowed(self.edit("src/Moth.cs", "no such text TODO(owner 1.1)", ""))
-        self.allowed(self.pre("MultiEdit", file_path="src/Moth.cs", edits=[
+        self.allowed(self.edit("src/Worker.cs", "no such text TODO(owner 1.1)", ""))
+        self.allowed(self.pre("MultiEdit", file_path="src/Worker.cs", edits=[
             {"old_string": self.LINE, "new_string": ""}, {"old_string": "no such text", "new_string": ""}]))
-        self.allowed(self.edit("src/Moth.cs", "", "x"))
+        self.allowed(self.edit("src/Worker.cs", "", "x"))
 
     def test_replace_all_and_the_first_one_only(self):
-        (self.root / "src" / "Moth.cs").write_bytes(("// A TODO(owner 1.1)\n// A TODO(owner 1.1)\n").encode())
-        self.allowed(self.edit("src/Moth.cs", "// A TODO(owner 1.1)\n", ""))
-        self.denied(self.edit("src/Moth.cs", "// A TODO(owner 1.1)\n", "", replace_all=True), "1.1")
+        (self.root / "src" / "Worker.cs").write_bytes(("// A TODO(owner 1.1)\n// A TODO(owner 1.1)\n").encode())
+        self.allowed(self.edit("src/Worker.cs", "// A TODO(owner 1.1)\n", ""))
+        self.denied(self.edit("src/Worker.cs", "// A TODO(owner 1.1)\n", "", replace_all=True), "1.1")
 
     def test_edits_count_only_for_multiedit(self):
         for edits in ([], [{"old_string": "class", "new_string": "struct"}]):
-            self.denied(self.edit("src/Moth.cs", self.LINE, "", edits=edits), "1.1")
-        self.denied(self.pre("MultiEdit", file_path="src/Moth.cs", old_string="class", new_string="struct",
+            self.denied(self.edit("src/Worker.cs", self.LINE, "", edits=edits), "1.1")
+        self.denied(self.pre("MultiEdit", file_path="src/Worker.cs", old_string="class", new_string="struct",
                              edits=[{"old_string": self.LINE, "new_string": ""}]), "1.1")
 
     def test_planned_script_outside_the_code_folders(self):
         plan = full_plan()
-        plan["scripts"][0]["path"] = "Tools/Moth.py"
-        self.make({"turn": "ai", "locked": []}, plan=plan, files={"Tools/Moth.py": MOTH, "Tools/Free.py": MOTH})
-        self.denied(self.write("Tools/Moth.py"), "1.1")
+        plan["scripts"][0]["path"] = "Tools/Worker.py"
+        self.make({"turn": "ai", "locked": []}, plan=plan, files={"Tools/Worker.py": WORKER, "Tools/Free.py": WORKER})
+        self.denied(self.write("Tools/Worker.py"), "1.1")
         self.allowed(self.write("Tools/Free.py"))
 
     def test_broken_plan_can_still_be_mended(self):
@@ -460,7 +460,7 @@ class TodoTests(Base):
             self.allowed(self.write(plan, "{}"))
 
     def test_notebook_cell(self):
-        path = self.root / "src" / "Moth.ipynb"
+        path = self.root / "src" / "Worker.ipynb"
         cells = [{"id": "a", "cell_type": "code", "source": ["# TODO(owner 1.1) x\n", "pass"]},
                  {"cell_type": "code", "source": "# TODO(owner 1.2) x"}]
         helpers.write_json(path, {"cells": cells})
@@ -515,7 +515,7 @@ class WorkflowFileTests(Base):
         helpers.write_json(self.root / docs / "phase-3.json", {"status": "planning"})
         for n in (1, 2, 3, 4):
             self.denied(self.write(docs + "phase-%d.json" % n), "learning.py log")
-        self.denied(self.edit(docs + "phase-2.plan.json", "Moth", "Bat"), "/approve-phase 2 change:")
+        self.denied(self.edit(docs + "phase-2.plan.json", "Worker", "Mailer"), "/approve-phase 2 change:")
         self.allowed(self.write(docs + "phase-3.plan.json"))
         self.allowed(self.write(docs + "phase-4.plan.json"))
         self.make({"status": "build", "planHash": None})
@@ -523,22 +523,22 @@ class WorkflowFileTests(Base):
 
     def test_config_json_refused(self):
         self.make()
-        for path in (".claude/learning/config.json", ".claude/learning/project.json",
-                     ".claude/learning/local/seen.json", ".claude/learning/local/written/phase-2.json",
-                     ".claude/learning/local/new/a.txt"):
+        for path in (".guided-learning/config.json", ".guided-learning/project.json",
+                     ".guided-learning/local/seen.json", ".guided-learning/local/written/phase-2.json",
+                     ".guided-learning/local/new/a.txt"):
             self.denied(self.write(path, "{}"), path)
-        self.allowed(self.write(".claude/learning/notes.md"))
+        self.allowed(self.write(".guided-learning/notes.md"))
         self.allowed(self.write(".claude/settings.json"))
 
     def test_real_files_guarded_in_rehearsal(self):
         self.make()
         fake = self.rehearse()
-        self.denied(self.edit("src/Moth.cs"), "src/Moth.cs is locked")
+        self.denied(self.edit("src/Worker.cs"), "src/Worker.cs is locked")
         self.denied(self.write("Docs/learning/phase-2.json"))
-        self.denied(self.write(".claude/learning/config.json"))
+        self.denied(self.write(".guided-learning/config.json"))
         self.denied(self.edit(fake / "src" / "Fake.cs"), "src/Fake.cs is locked")
         self.denied(self.write(fake / "Docs/learning/phase-2.json"))
-        self.denied(self.write(fake / ".claude/learning/project.json"))
+        self.denied(self.write(fake / ".guided-learning/project.json"))
         self.denied(self.edit(fake / "src" / "Fake.cs", cwd=fake / "src"), "locked")
         self.allowed(self.edit("src/Other.cs"))
         helpers.set_switch(self.root, '{"rehearsal": false}')
@@ -547,7 +547,7 @@ class WorkflowFileTests(Base):
 
 class SnapshotTests(Base):
     def snapshots(self):
-        folder = self.root / ".claude" / "learning" / "local" / "snapshots"
+        folder = self.root / ".guided-learning" / "local" / "snapshots"
         return sorted(f.name for f in folder.iterdir()) if folder.is_dir() else []
 
     def append(self, rel, text="// more\n"):
@@ -556,8 +556,8 @@ class SnapshotTests(Base):
 
     def test_shell_change_is_reported(self):
         self.make({"planHash": "x"})
-        for rel in ("src/Moth.cs", "Docs/learning/phase-2.json", "Docs/learning/phase-2.plan.json",
-                    ".claude/learning/project.json"):
+        for rel in ("src/Worker.cs", "Docs/learning/phase-2.json", "Docs/learning/phase-2.plan.json",
+                    ".guided-learning/project.json"):
             with self.subTest(rel):
                 self.allowed(self.pre("Bash", command="echo"))
                 self.append(rel, " \n")
@@ -572,8 +572,8 @@ class SnapshotTests(Base):
         self.pre("Bash")
         helpers.set_switch(self.root, '{"rehearsal": false}')
         helpers.write_json(self.root / "Docs" / "learning" / "phase-3.json", {"status": "build", "turn": "ai"})
-        (self.root / "src" / "Moth.cs").unlink()
-        self.reported(self.post(), ".claude/learning/config.json", "Docs/learning/phase-3.json", "src/Moth.cs")
+        (self.root / "src" / "Worker.cs").unlink()
+        self.reported(self.post(), ".guided-learning/config.json", "Docs/learning/phase-3.json", "src/Worker.cs")
         self.pre("Bash")
         (self.root / "Docs" / "learning" / "phase-3.json").unlink()
         self.reported(self.post(), "Docs/learning/phase-3.json")
@@ -581,8 +581,8 @@ class SnapshotTests(Base):
     def test_project_json_that_is_gone_is_reported(self):
         self.make()
         self.pre("Bash")
-        (self.root / ".claude" / "learning" / "project.json").unlink()
-        self.reported(self.post(), ".claude/learning/project.json")
+        (self.root / ".guided-learning" / "project.json").unlink()
+        self.reported(self.post(), ".guided-learning/project.json")
         self.assertIsNone(self.post())
 
     def test_switching_rehearsal_on_reports_only_the_switch(self):
@@ -591,7 +591,7 @@ class SnapshotTests(Base):
         helpers.set_switch(self.root, '{"rehearsal": false}')
         self.pre("Bash")
         helpers.set_switch(self.root, '{"rehearsal": true}')
-        self.reported(self.post(), ".claude/learning/config.json")
+        self.reported(self.post(), ".guided-learning/config.json")
 
     def test_phase_file_broken_by_the_tool_is_reported(self):
         self.make()
@@ -603,26 +603,26 @@ class SnapshotTests(Base):
         for text in (b'{"docs": 5, "code": 5}', b'{"docs": ["x"]}'):
             self.make()
             self.pre("Bash")
-            self.append("src/Moth.cs")
-            (self.root / ".claude" / "learning" / "project.json").write_bytes(text)
-            self.reported(self.post(), ".claude/learning/project.json", "src/Moth.cs")
+            self.append("src/Worker.cs")
+            (self.root / ".guided-learning" / "project.json").write_bytes(text)
+            self.reported(self.post(), ".guided-learning/project.json", "src/Worker.cs")
 
     def test_broken_project_json_does_not_lose_the_report(self):
         self.make()
         self.pre("Bash")
-        self.append("src/Moth.cs")
-        (self.root / ".claude" / "learning" / "project.json").write_bytes(b"{")
-        self.reported(self.post(), ".claude/learning/project.json", "src/Moth.cs")
+        self.append("src/Worker.cs")
+        (self.root / ".guided-learning" / "project.json").write_bytes(b"{")
+        self.reported(self.post(), ".guided-learning/project.json", "src/Worker.cs")
         self.assertIn("guided-learning error: ", self.post()["systemMessage"])
 
     def test_failed_tool_is_reported_in_its_own_form(self):
         self.make()
         self.pre("Bash")
-        self.append("src/Moth.cs")
+        self.append("src/Worker.cs")
         self.assertEqual(self.post(event="PostToolUseFailure"), {
-            "systemMessage": texts.files_changed_owner(["src/Moth.cs"]),
+            "systemMessage": texts.files_changed_owner(["src/Worker.cs"]),
             "hookSpecificOutput": {"hookEventName": "PostToolUseFailure",
-                                   "additionalContext": texts.files_changed_ai(["src/Moth.cs"])}})
+                                   "additionalContext": texts.files_changed_ai(["src/Worker.cs"])}})
 
     def test_unchanged_unwatched_and_line_endings_are_not_reported(self):
         self.make()
@@ -630,13 +630,13 @@ class SnapshotTests(Base):
         self.append("src/Other.cs")
         self.append("Docs/learning/phase-2.md")
         self.append("README.md")
-        path = self.root / "src" / "Moth.cs"
+        path = self.root / "src" / "Worker.cs"
         path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
         self.assertIsNone(self.post())
 
     def test_change_by_learning_py_is_not_reported(self):
-        found = self.make(files=dict({"src/Moth.cs": MOTH, "src/Lamp.cs": shell(["2.1"]),
-                                      "src/Keeper.cs": shell(["3.1"])}, **TEST_CODE),
+        found = self.make(files=dict({"src/Worker.cs": WORKER, "src/Cache.cs": shell(["2.1"]),
+                                      "src/Importer.cs": shell(["3.1"])}, **TEST_CODE),
                           stored={"turn": "ai", "locked": [], "branch": "stage-2"})
         out = self.tmp / "out.csv"
         tests = [t for s in full_plan()["scripts"] for t in s["tests"]]
@@ -667,7 +667,7 @@ class SnapshotTests(Base):
 
     def test_note_that_cannot_be_written_does_not_undo_the_record(self):
         found = self.make()
-        (self.root / ".claude" / "learning" / "local").write_bytes(b"a file, not a folder")
+        (self.root / ".guided-learning" / "local").write_bytes(b"a file, not a folder")
         log.add(found, 2, "note", text="a")
         self.assertEqual(self.data()["log"][-1]["text"], "a")
 
@@ -732,12 +732,12 @@ class SnapshotTests(Base):
     def test_owner_saves_while_a_long_tool_call_runs(self):
         self.make()
         self.allowed(self.pre("Bash", tid="long"))
-        mine = MOTH.replace("// TODO(owner 1.1) do something", "Turn();")
-        (self.root / "src" / "Moth.cs").write_bytes(mine.encode())
+        mine = WORKER.replace("// TODO(owner 1.1) do something", "Turn();")
+        (self.root / "src" / "Worker.cs").write_bytes(mine.encode())
         answer = self.post("long")
-        self.reported(answer, "src/Moth.cs")
+        self.reported(answer, "src/Worker.cs")
         self.assertNotIn("not allowed", json.dumps(answer))
-        self.assertEqual((self.root / "src" / "Moth.cs").read_bytes(), mine.encode())
+        self.assertEqual((self.root / "src" / "Worker.cs").read_bytes(), mine.encode())
         self.allowed(self.pre("Bash", tid="next"))
         self.assertIsNone(self.post("next"))
         self.assertIsNone(self.prompt("that was me"))
@@ -745,30 +745,30 @@ class SnapshotTests(Base):
     def test_two_snapshots_in_flight(self):
         self.make()
         self.pre("Bash", tid="a")
-        self.append("src/Moth.cs")
+        self.append("src/Worker.cs")
         self.pre("Task", tid="b")
         self.assertEqual(self.snapshots(), ["a.json", "b.json"])
         self.assertIsNone(self.post("b"), "b began after the change")
-        self.reported(self.post("a"), "src/Moth.cs")
+        self.reported(self.post("a"), "src/Worker.cs")
         self.assertEqual(self.snapshots(), [])
 
     def test_both_projects_are_watched_in_rehearsal(self):
         self.make()
         fake = self.rehearse()
         self.pre("Bash")
-        self.append("src/Moth.cs")
+        self.append("src/Worker.cs")
         with open(fake / "src" / "Fake.cs", "ab") as f:
             f.write(b"x")
         log.add(project.find(self.root), 2, "note", text="by the script")
-        self.reported(self.post(), ".claude/learning/rehearsal/src/Fake.cs", "src/Moth.cs")
+        self.reported(self.post(), ".guided-learning/rehearsal/src/Fake.cs", "src/Worker.cs")
 
     def test_snapshot_names_are_safe(self):
         self.make()
         for tid in ("../../evil", "a/b", "a_b", "x" * 300, "con\0"):
             self.pre("Bash", tid=tid)
         self.assertEqual(len(self.snapshots()), 5)
-        self.append("src/Moth.cs")
-        self.reported(self.post("../../evil"), "src/Moth.cs")
+        self.append("src/Worker.cs")
+        self.reported(self.post("../../evil"), "src/Worker.cs")
 
     def test_no_tool_use_id_no_snapshot(self):
         self.make()
@@ -781,7 +781,7 @@ class SnapshotTests(Base):
         self.make()
         self.pre("Bash", tid="old")
         self.pre("Bash", tid="young")
-        path = self.root / ".claude" / "learning" / "local" / "snapshots" / "old.json"
+        path = self.root / ".guided-learning" / "local" / "snapshots" / "old.json"
         long_ago = time.time() - 25 * 3600
         os.utime(str(path), (long_ago, long_ago))
         self.pre("Bash", tid="now")
@@ -790,20 +790,20 @@ class SnapshotTests(Base):
     def test_hand_over_during_a_call_reports_nothing(self):
         found = self.make({"turn": "ai", "locked": []})
         self.pre("Bash")
-        found.update_state(2, lambda d: d.update(locked=["src/Moth.cs"], turn="owner"))
+        found.update_state(2, lambda d: d.update(locked=["src/Worker.cs"], turn="owner"))
         self.assertIsNone(self.post())
 
     def test_refused_edit_after_a_snapshot_changes_nothing(self):
         self.make()
         self.pre("Bash", tid="a")
-        self.denied(self.edit("src/Moth.cs", tid="b"))
+        self.denied(self.edit("src/Worker.cs", tid="b"))
         self.assertEqual(self.snapshots(), ["a.json"])
 
 
 class ErrorTests(Base):
     def breaks(self):
         """The ways to make a hook raise, each with a word of the message."""
-        pj = self.root / ".claude" / "learning" / "project.json"
+        pj = self.root / ".guided-learning" / "project.json"
         yield lambda: pj.write_bytes(b'{"docs": "x",\n}'), "project.json"
         yield lambda: pj.write_bytes(b"\xff\xfe"), "project.json"
         yield lambda: pj.write_bytes(b"[]"), "project.json"
@@ -841,18 +841,18 @@ class ErrorTests(Base):
         self.assertIsNone(self.prompt("hello"))
 
     def test_odd_state_values_do_not_open_the_guard(self):
-        self.make({"locked": ["src/Moth.cs", 5, None, {}]})
-        self.denied(self.edit("src/Moth.cs"), "locked")
-        self.make({"locked": "src/Moth.cs"})
+        self.make({"locked": ["src/Worker.cs", 5, None, {}]})
+        self.denied(self.edit("src/Worker.cs"), "locked")
+        self.make({"locked": "src/Worker.cs"})
         self.allowed(self.edit("src/Other.cs"))
         self.make({"closing": 5})
         self.assertIsNone(self.call("Stop", last_assistant_message="x"))
 
     def test_broken_snapshot_is_a_message(self):
         self.make()
-        for text in (b"{", b"{}", b'{"files": 5}', b'{"files": {"src/Moth.cs": 5}}'):
+        for text in (b"{", b"{}", b'{"files": 5}', b'{"files": {"src/Worker.cs": 5}}'):
             self.pre("Bash")
-            path = self.root / ".claude" / "learning" / "local" / "snapshots" / "t1.json"
+            path = self.root / ".guided-learning" / "local" / "snapshots" / "t1.json"
             path.write_bytes(text)
             out = self.post()
             self.assertEqual(list(out), ["systemMessage"], text)
@@ -1023,7 +1023,7 @@ class EndToEndTests(Base):
 
     def test_wrong_settings_deny_on_the_command_line_too(self):
         self.make()
-        helpers.write_json(self.root / ".claude" / "learning" / "project.json", dict(helpers.PROJECT_JSON, code="src"))
+        helpers.write_json(self.root / ".guided-learning" / "project.json", dict(helpers.PROJECT_JSON, code="src"))
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "learning.py"), "status"], cwd=str(self.root),
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
         self.assertEqual((done.returncode, done.stderr), (1, b""))
@@ -1032,7 +1032,7 @@ class EndToEndTests(Base):
 
     def test_bad_words_in_project_json_deny_edits(self):
         self.make()
-        helpers.write_json(self.root / ".claude" / "learning" / "project.json",
+        helpers.write_json(self.root / ".guided-learning" / "project.json",
                            dict(helpers.PROJECT_JSON, words={"project": "a" * 21}))
         base = {"cwd": str(self.root), "tool_use_id": "toolu_1", "tool_name": "Write",
                 "tool_input": {"file_path": str(self.root / "src" / "New.cs"), "content": "x"}}
@@ -1043,7 +1043,7 @@ class EndToEndTests(Base):
 
     def test_an_unknown_setting_blocks_nothing(self):
         self.make()
-        helpers.write_json(self.root / ".claude" / "learning" / "project.json", dict(helpers.PROJECT_JSON, codes=["src"]))
+        helpers.write_json(self.root / ".guided-learning" / "project.json", dict(helpers.PROJECT_JSON, codes=["src"]))
         base = {"cwd": str(self.root), "tool_use_id": "toolu_1", "tool_name": "Write",
                 "tool_input": {"file_path": str(self.root / "src" / "New.cs"), "content": "x"}}
         self.assertEqual(self.hook("PreToolUse", base), "")
@@ -1053,7 +1053,7 @@ class EndToEndTests(Base):
         self.assertNotIn("decision", out)
         self.assertIn(texts.unknown_settings(["codes"]),
                       json.loads(self.hook("SessionStart", {"cwd": str(self.root)}))["systemMessage"])
-        locked = dict(base, tool_input={"file_path": str(self.root / "src" / "Moth.cs"), "content": "x"})
+        locked = dict(base, tool_input={"file_path": str(self.root / "src" / "Worker.cs"), "content": "x"})
         self.denied(json.loads(self.hook("PreToolUse", locked)), "locked")   # still guarded
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "learning.py"), "status", "2"], cwd=str(self.root),
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
@@ -1062,14 +1062,14 @@ class EndToEndTests(Base):
     def test_edit_shell_and_prompt(self):
         self.make()
         base = {"cwd": str(self.root), "tool_use_id": "toolu_1", "tool_name": "Edit",
-                "tool_input": {"file_path": str(self.root / "src" / "Moth.cs"), "old_string": "class", "new_string": "x"}}
+                "tool_input": {"file_path": str(self.root / "src" / "Worker.cs"), "old_string": "class", "new_string": "x"}}
         out = self.hook("PreToolUse", base)
         self.assertEqual(out.count("\n"), 1)
         self.denied(json.loads(out), "locked")
         self.assertEqual(self.hook("PreToolUse", dict(base, tool_name="Bash", tool_input={"command": "x"})), "")
-        with open(self.root / "src" / "Moth.cs", "ab") as f:
+        with open(self.root / "src" / "Worker.cs", "ab") as f:
             f.write(b"x")
-        self.reported(json.loads(self.hook("PostToolUse", base)), "src/Moth.cs")
+        self.reported(json.loads(self.hook("PostToolUse", base)), "src/Worker.cs")
         blocked = json.loads(self.hook("UserPromptSubmit", {"cwd": str(self.root), "prompt": "/finish-phase 2"}))
         self.assertEqual(blocked["decision"], "block")
 

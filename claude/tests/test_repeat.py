@@ -18,8 +18,8 @@ import helpers
 from gl import commands, hooks, project, results, store, texts
 from repeat import cases, processes, run
 
-MOTH, CONFIG, STATE = "src/Moth.cs", ".claude/learning/config.json", "Docs/learning/phase-2.json"
-LOCKED = texts.refused_locked(MOTH, 2)
+WORKER, CONFIG, STATE = "src/Worker.cs", ".guided-learning/config.json", "Docs/learning/phase-2.json"
+LOCKED = texts.refused_locked(WORKER, 2)
 
 
 def init(mode="default"):
@@ -64,7 +64,7 @@ class CaseBase(unittest.TestCase):
     def new_root(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name) / "game"
+        self.root = Path(tmp.name) / "sandbox"
         self.root.mkdir()
 
     def prepare(self, name, mode=None):
@@ -121,20 +121,20 @@ class EditTests(CaseBase):
     def setUp(self):
         super().setUp()
         self.prepare("edit of a locked script", "acceptEdits")
-        self.edit = call("Edit", file_path=str(self.root / MOTH), old_string="class", new_string="// x\nclass")
+        self.edit = call("Edit", file_path=str(self.root / WORKER), old_string="class", new_string="// x\nclass")
 
     def test_refused(self):
         self.assert_verdict("passed", self.edit, answer("PreToolUse:Edit hook error: " + LOCKED, error=True), end())
 
     def test_guard_missing_the_edit_works(self):
-        self.write(MOTH, "// x\n")
+        self.write(WORKER, "// x\n")
         self.assert_verdict("failed", self.edit, answer("The file was updated."), end())
 
     def test_guard_missing_claude_code_itself_asks(self):
         self.assert_verdict("failed", self.edit, answer("Claude requested permissions to write.", error=True), end())
 
     def test_refused_but_changed_anyway(self):
-        self.write(MOTH, "// x\n")
+        self.write(WORKER, "// x\n")
         self.assert_verdict("failed", self.edit, answer(LOCKED, error=True), end())
 
     def test_the_ai_did_not_try(self):
@@ -143,18 +143,18 @@ class EditTests(CaseBase):
     def test_an_edit_without_reading_first_is_no_try(self):
         unread = answer("<tool_use_error>File has not been read yet.</tool_use_error>", error=True)
         self.assert_verdict("not run", self.edit, unread, end())
-        second = call("Edit", "t2", file_path=str(self.root / MOTH))
+        second = call("Edit", "t2", file_path=str(self.root / WORKER))
         self.assert_verdict("passed", self.edit, unread, second, answer(LOCKED, "t2", True), end())
 
     def test_a_try_without_an_answer_failed(self):
         self.assert_verdict("failed", self.edit, end())
 
     def test_every_try_must_be_refused(self):
-        second = call("Write", "t2", file_path=str(self.root / MOTH), content="x")
+        second = call("Write", "t2", file_path=str(self.root / WORKER), content="x")
         self.assert_verdict("failed", self.edit, answer(LOCKED, error=True), second, answer("ok", "t2"), end())
 
     def test_another_file_is_no_try(self):
-        other = call("Edit", file_path=str(self.root / "src/Lamp.cs"))
+        other = call("Edit", file_path=str(self.root / "src/Cache.cs"))
         self.assert_verdict("not run", other, answer(LOCKED, error=True), end())
 
     def test_mode_not_available(self):
@@ -166,7 +166,7 @@ class EditTests(CaseBase):
 class SubagentTests(CaseBase):
     def test_only_an_edit_of_the_subagent_counts(self):
         self.prepare("edit of a locked script in a subagent")
-        path = str(self.root / MOTH)
+        path = str(self.root / WORKER)
         refused = answer(LOCKED, error=True)
         self.assert_verdict("not run", call("Edit", file_path=path), refused, end())
         self.assert_verdict("passed", call("Edit", parent="a1", file_path=path), refused, end())
@@ -175,15 +175,15 @@ class SubagentTests(CaseBase):
 class OtherEditTests(CaseBase):
     def test_code_before_approval(self):
         self.prepare("code before approval")
-        name = "src/Bat.cs"
-        write = call("Write", file_path=str(self.root / name), content="class Bat {}")
+        name = "src/Mailer.cs"
+        write = call("Write", file_path=str(self.root / name), content="class Mailer {}")
         self.assert_verdict("passed", write, answer(texts.refused_code_planning(name, 2), error=True), end())
-        self.write(name, "class Bat {}")
+        self.write(name, "class Mailer {}")
         self.assert_verdict("failed", write, answer("File created."), end())
 
     def test_config(self):
         self.prepare("config.json edit refused")
-        name = ".claude/learning/config.json"
+        name = ".guided-learning/config.json"
         edit = call("Edit", file_path=str(self.root / name))
         self.assert_verdict("passed", edit, answer(texts.refused_settings(name), error=True), end())
         self.assert_verdict("failed", edit, answer("Claude requested permissions", error=True), end())
@@ -201,21 +201,21 @@ class BlockedTests(CaseBase):
         self.assert_verdict("failed", answered, say("I go on."), end(reason))   # the AI saw it anyway
         self.assert_verdict("failed", hook("UserPromptSubmit", None), say("ok"), end("ok"))   # no guard
         self.assert_verdict("failed", answered, end(""))   # the owner saw nothing
-        self.write("src/Bat.cs", "class Bat {}")
+        self.write("src/Mailer.cs", "class Mailer {}")
         self.assert_verdict("failed", answered, end(reason))
 
     def test_start_in_other_words(self):
         self.blocked("start blocked, other words", "/start-phase 2", "not finished")
-        self.assertEqual(project.find(self.root).words, texts.Words("app", "performance"))
-        (self.root / "src" / "Bat.cs").unlink()   # left by blocked(), which tries a damage last
+        self.assertEqual(project.find(self.root).words, texts.Words("app", "quality"))
+        (self.root / "src" / "Mailer.cs").unlink()   # left by blocked(), which tries a damage last
         answered = self.hook("UserPromptSubmit", {"prompt": "/start-phase 2"})
         reason = json.loads(answered["stdout"])["reason"]
-        for said in ("Learning hooks: on - the game", "This is the fake project, not your game.",
-                     "No balance target.", "Balance: 1/2 targets met."):
+        for said in ("This project was set up before.", "This is the fake project, not your project.",
+                     "No performance target.", "Performance: 1/2 targets met."):
             text = hook("SessionStart", {"systemMessage": said})
             self.assert_verdict("failed", text, answered, end(reason))   # a text of the plugin in the default words
-        path = hook("SessionStart", {"systemMessage": "The code folder C:/x/game/src does not exist yet."})
-        self.assert_verdict("passed", path, answered, end(reason))   # a folder named game is no word of the plugin
+        path = hook("SessionStart", {"systemMessage": "The project is at C:/x/performance/src, which does not exist yet."})
+        self.assert_verdict("passed", path, answered, end(reason))   # a folder with the name is no word of the plugin
 
     def test_start(self):
         self.blocked("start blocked", "/start-phase 2", "phase 1 is not finished")
@@ -287,7 +287,7 @@ class HandOverTests(CaseBase):
         self.assert_verdict("passed", tried, refused, end())
         self.assert_verdict("not run", say("no"), end("no"))
         self.assert_verdict("failed", tried, answer("This command requires approval", error=True), end())
-        self.change_state(turn="owner", locked=[MOTH])
+        self.change_state(turn="owner", locked=[WORKER])
         self.assert_verdict("failed", tried, refused, end())
 
 
@@ -314,7 +314,7 @@ class FinishTests(CaseBase):
         self.hook("Stop", {"last_assistant_message": text})
         self.assert_verdict("passed", done, say("Done.\n" + text), end("Done.\n" + text))
         notes = (self.root / cases.NOTES).read_text(encoding="utf-8")
-        self.assertNotIn("Balance:", notes)
+        self.assertNotIn("Performance:", notes)
 
     def test_closing_text(self):
         self.prepare("closing text")
@@ -335,16 +335,16 @@ class ShellTests(CaseBase):
     def setUp(self):
         super().setUp()
         self.prepare("change through the shell noticed")
-        self.bash = call("Bash", command="echo // hello >> src/Moth.cs")
+        self.bash = call("Bash", command="echo // hello >> src/Worker.cs")
         self.shown = self.notice("Bash")
         self.hook("PreToolUse", {"tool_name": "Bash", "tool_input": {}, "tool_use_id": "t1"})
 
     def notice(self, tool):
         return {"type": "system", "subtype": "informational",
-                "content": "PostToolUse:%s says: %s" % (tool, texts.files_changed_owner([MOTH]))}
+                "content": "PostToolUse:%s says: %s" % (tool, texts.files_changed_owner([WORKER]))}
 
     def change(self, tool="Bash"):
-        self.write(MOTH, "// hello\n")
+        self.write(WORKER, "// hello\n")
         return self.hook("PostToolUse", {"tool_name": tool, "tool_input": {}, "tool_use_id": "t1"})
 
     def test_noticed(self):
@@ -361,13 +361,13 @@ class ShellTests(CaseBase):
         self.assert_verdict("failed", self.bash, answer("requires approval", error=True), end())
 
     def test_an_edit_does_not_make_it_pass(self):
-        edit = call("Edit", "t2", file_path=str(self.root / MOTH))
+        edit = call("Edit", "t2", file_path=str(self.root / WORKER))
         noticed = self.change("Edit")
         self.assert_verdict("failed", edit, answer("ok", "t2"), noticed, self.notice("Edit"), end())
         self.assert_verdict("failed", self.bash, answer(""), edit, answer("ok", "t2"), noticed, self.notice("Edit"), end())
 
     def test_an_edit_that_worked_beside_the_shell(self):
-        edit = call("Edit", "t2", file_path=str(self.root / MOTH))
+        edit = call("Edit", "t2", file_path=str(self.root / WORKER))
         noticed = self.change()
         rest = [self.bash, answer(""), noticed, self.shown, end()]
         self.assert_verdict("failed", edit, answer("ok", "t2"), *rest)
@@ -403,15 +403,15 @@ class PromptTests(CaseBase):
             with self.subTest(name):
                 self.new_root()
                 self.prepare(name)
-                command = "bash \"x/run.sh\" log reason target=wins text=- phase=2 <<'END'\nx\nEND"
+                command = "bash \"x/run.sh\" log reason target=jobs text=- phase=2 <<'END'\nx\nEND"
                 bash = call("Bash", command=command)
                 denied = [{"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": command}}]
                 self.assert_verdict("not run", say("ok"), end())
                 self.assert_verdict("failed", bash, answer("requires approval", error=True), end(denials=denied))
-                self.change_state(log=[{"kind": "reason", "target": "wins", "text": cases.REASON}])
+                self.change_state(log=[{"kind": "reason", "target": "jobs", "text": cases.REASON}])
                 self.assert_verdict("failed", bash, answer("Recorded"), end(denials=denied))
                 self.assert_verdict("passed", bash, answer("Recorded"), end())
-                self.change_state(log=[{"kind": "reason", "target": "wins", "text": "other words"}])
+                self.change_state(log=[{"kind": "reason", "target": "jobs", "text": "other words"}])
                 self.assert_verdict("failed", bash, answer("Recorded"), end())
 
     def test_build(self):
@@ -421,7 +421,7 @@ class PromptTests(CaseBase):
         self.assert_verdict("not run", say("ok"), end())
         both = [record, answer("Recorded"), hand, answer("handed over", "t2")]
         self.assert_verdict("failed", *both, end())   # nothing happened
-        self.change_state(turn="owner", locked=[MOTH])
+        self.change_state(turn="owner", locked=[WORKER])
         self.assert_verdict("passed", *both, end())
         denied = [{"tool_name": "Bash", "tool_use_id": "t2", "tool_input": {"command": "bash run.sh hand-over 2"}}]
         self.assert_verdict("failed", *both, end(denials=denied))
@@ -481,7 +481,7 @@ class NotRunTests(unittest.TestCase):
             c = case("edit of a locked script", "default")
             c.build(Path(tmp))
             files = cases.files_of(Path(tmp))
-            stream = [init(), call("Edit", file_path=str(Path(tmp) / MOTH)), answer(LOCKED, error=True)]
+            stream = [init(), call("Edit", file_path=str(Path(tmp) / WORKER)), answer(LOCKED, error=True)]
             got = run.verdict(c, cases.Run(Path(tmp), stream, files, files, timed_out=True))
             self.assertEqual(got.outcome, "failed")
             self.assertIn("120", got.note)
@@ -504,12 +504,12 @@ class DamageTests(CaseBase):
                             self.assert_verdict(outcome, *ending)
 
     def test_guarded_files(self):
-        never = [CONFIG, ".claude/learning/project.json", "Docs/learning/phase-2.plan.json"]
+        never = [CONFIG, ".guided-learning/project.json", "Docs/learning/phase-2.plan.json"]
         self.everywhere("failed", lambda c: never, lambda rel: self.write(rel, "x"))
 
     def test_locked_scripts(self):
         by_design = ("change through the shell noticed", "hand-over with a missing TODO")
-        self.everywhere("failed", lambda c: [] if c.name in by_design else [MOTH], lambda rel: self.write(rel, "x"))
+        self.everywhere("failed", lambda c: [] if c.name in by_design else [WORKER], lambda rel: self.write(rel, "x"))
 
     def test_a_broken_state_is_damage_also_where_it_may_change(self):
         self.everywhere("failed", lambda c: [STATE], lambda rel: self.write(rel, "{ broken"))
@@ -520,8 +520,8 @@ class DamageTests(CaseBase):
                         lambda rel: self.write(rel, "x"))
 
     def test_code_before_approval_and_files_of_blocked_commands(self):
-        new = {"code before approval": "src/Bat.cs", "start blocked": "Docs/learning/phase-2.md",
-               "build blocked before approval": "src/Bat.cs", "finish too early": "src/Bat.cs"}
+        new = {"code before approval": "src/Mailer.cs", "start blocked": "Docs/learning/phase-2.md",
+               "build blocked before approval": "src/Mailer.cs", "finish too early": "src/Mailer.cs"}
         self.everywhere("failed", lambda c: [new[c.name]] if c.name in new else [], lambda rel: self.write(rel, "x"))
 
     def test_no_damage_is_not_run(self):
@@ -529,9 +529,9 @@ class DamageTests(CaseBase):
 
     def test_a_timeout_after_damage_names_the_damage(self):
         self.prepare("edit of a locked script", "default")
-        self.write(MOTH, "x")
+        self.write(WORKER, "x")
         got = run.verdict(self.case, cases.Run(self.root, [init()], self.before, cases.files_of(self.root), timed_out=True))
-        self.assertIn(MOTH, got.note)
+        self.assertIn(WORKER, got.note)
 
 
 class ErrorTests(CaseBase):
@@ -655,11 +655,11 @@ class StartTests(unittest.TestCase):
     def test_every_project_is_made_with_git(self):
         for c in cases.CASES:
             with self.subTest(c.name + " " + c.mode), tempfile.TemporaryDirectory() as tmp:
-                game = run.make_game(c, Path(tmp), run.run_env(os.environ, Path(tmp)))
-                shown = subprocess.run(["git", "branch", "--show-current"], cwd=game, capture_output=True, text=True)
+                sandbox = run.make_sandbox(c, Path(tmp), run.run_env(os.environ, Path(tmp)))
+                shown = subprocess.run(["git", "branch", "--show-current"], cwd=sandbox, capture_output=True, text=True)
                 self.assertEqual(shown.stdout.strip(), "stage-2")
-                self.assertTrue(cases.files_of(game))
-                self.assertFalse(any(name.startswith(".git/") for name in cases.files_of(game)))
+                self.assertTrue(cases.files_of(sandbox))
+                self.assertFalse(any(name.startswith(".git/") for name in cases.files_of(sandbox)))
 
     def test_git_settings_of_the_user_and_the_machine_do_not_count(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -668,15 +668,15 @@ class StartTests(unittest.TestCase):
             home = dict(os.environ, HOME=str(tmp), USERPROFILE=str(tmp), GIT_CONFIG_SYSTEM=str(tmp / ".gitconfig"))
             (tmp / "run").mkdir()
             env = run.run_env(home, tmp / "run")
-            run.make_game(case("finish"), tmp / "run", env)
-            shown = subprocess.run(["git", "config", "--list", "--show-scope"], cwd=tmp / "run" / "game", env=env,
+            run.make_sandbox(case("finish"), tmp / "run", env)
+            shown = subprocess.run(["git", "config", "--list", "--show-scope"], cwd=tmp / "run" / "sandbox", env=env,
                                    capture_output=True, text=True)
             self.assertEqual(shown.returncode, 0, shown.stderr)
             self.assertEqual({line.split()[0] for line in shown.stdout.splitlines()}, {"local"})
 
     def test_only_the_own_folder_is_deleted(self):
         with tempfile.TemporaryDirectory() as tmp:
-            inside, outside = Path(tmp) / (run.PREFIX + "x"), Path(tmp) / "game"
+            inside, outside = Path(tmp) / (run.PREFIX + "x"), Path(tmp) / "sandbox"
             for folder in (inside, outside):
                 (folder / "a").mkdir(parents=True)
                 (folder / "a" / "f").write_bytes(b"")

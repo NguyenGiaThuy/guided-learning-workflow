@@ -43,7 +43,7 @@ def part_scripts(part):
 
 
 def _in_code(project, path):
-    """True for a path below the game's root that the scan of the code folders finds."""
+    """True for a path below the project's root that the scan of the code folders finds."""
     if re.match(r"[A-Za-z]:|[/\\]", path) or ".." in re.split(r"[/\\]", path):
         return False
     extensions = tuple(e.lower() for e in project.settings.get("extensions", []))

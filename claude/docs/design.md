@@ -2,42 +2,42 @@
 
 **Status:** approved by the owner on 2026-11-25.
 
-Items marked **✓** were chosen by the owner of this repository. Everything else is a proposal. "Owner" below means the person who learns: the owner of the game.
+Items marked **✓** were chosen by the owner of this repository. Everything else is a proposal. "Owner" below means the person who learns: the owner of the project.
 
 ## Intent
 
-- ✓ A workflow for people who build a game with an AI in order to learn how games are made. The AI does the surrounding work, the owner writes the key scripts and does the tuning, and every phase ends with a concept summary, lessons learned and a measure of what was learned.
-- ✓ Reusable for any game project, as a Claude Code plugin. ✓ MIT license.
+- ✓ A workflow for people who build a project with an AI in order to learn how software is made. The AI does the surrounding work, the owner writes the key scripts and does the tuning, and every phase ends with a concept summary, lessons learned and a measure of what was learned.
+- ✓ Reusable for any project, as a Claude Code plugin. ✓ MIT license.
 - ✓ It behaves the same way every time and does not rest on an AI following written rules.
 
-**Goals:** the owner writes real game code; learning is measured the same way every phase; what a script can decide, a script decides; one update reaches every game.
+**Goals:** the owner writes real code; learning is measured the same way every phase; what a script can decide, a script decides; one update reaches every project.
 
-**Non-goals:** other AI tools than Claude Code, grading, teaching a programming language, running game engines (it only reads their test results).
+**Non-goals:** other AI tools than Claude Code, grading, teaching a programming language, running the tests of a project (it only reads their results).
 
-**Anti-goals:** an agent fills in the owner's code; balance targets invented after seeing the result; a wrap-up that repeats what the AI wrote; state that exists only in a chat.
+**Anti-goals:** an agent fills in the owner's code; performance targets invented after seeing the result; a wrap-up that repeats what the AI wrote; state that exists only in a chat.
 
 ## Approaches
 
 1. ✓ **A Claude Code plugin.** Install once per project, update from one place, pin a version. Works only in Claude Code.
-2. Template files copied into each game. Simple and editable, but fixes do not reach the copies.
-3. A git submodule. One source, but hooks are wired by hand in each game, and submodules are easy to get wrong.
+2. Template files copied into each project. Simple and editable, but fixes do not reach the copies.
+3. A git submodule. One source, but hooks are wired by hand in each project, and submodules are easy to get wrong.
 
 For the rules themselves: written rules only, commands only, or a script with hooks. ✓ The last, because the owner asked for consistent behavior.
 
 ## The four steps of a phase
 
-A phase is whatever the game calls a stage or milestone.
+A phase is whatever the project calls a stage or milestone.
 
 ### 1. Plan
 Before any code of the phase, the plan file gets, and the owner approves:
 - **Concepts** the phase teaches.
 - **Owner scripts:** ✓ the core script of each concept, 3 to 5 in all. For each: path, concept, TODO numbers, names of its tests.
-- **Balance targets:** ✓ each with a number or range, how it is measured, and the settings that influence it. With `"tuning": false` in `project.json` a phase needs none; then it has no tuning, and the status and scorecard leave the tune step and the lines of balance and prediction out. Targets that a plan has anyway work as always.
+- **Performance targets:** ✓ each with a number or range, how it is measured, and the settings that influence it. With `"tuning": false` in `project.json` a phase needs none; then it has no tuning, and the status and scorecard leave the tune step and the lines of performance and prediction out. Targets that a plan has anyway work as always.
 - **Wrap-up questions,** at least one per concept, with the points an answer must contain.
 
 ### 2. Build
 - ✓ The AI writes each owner script as a shell: fields, signatures, and `// TODO(owner S.T)` (script S, step T) with pseudo code and hints. It compiles and does nothing harmful. The comment style follows the language.
-- A TODO says what must be true, not each line. Hints explain the engine and game ideas, at the level of the owner's experience (`project.json`).
+- A TODO says what must be true, not each line. Hints explain the framework and the ideas of the field, at the level of the owner's experience (`project.json`).
 - The AI writes the tests first. They carry a mark that normal runs skip (in NUnit `[Explicit("Owner")]`), and the owner removes it when the test passes.
 - ✓ The owner writes the code. ✓ The AI reviews: it names the problem or asks a question, and does not rewrite.
 - Help has four levels, on request: 1 a question, 2 a pointer to the concept or API, 3 more pseudo code, 4 the solution in the chat, which the owner types in.
@@ -52,7 +52,7 @@ In this order, so that the owner's answers come first:
 1. The AI asks the planned questions. The owner answers in their own words, saved one by one.
 2. The AI names the points that are missing, and asks again.
 3. The AI rates each concept by the points: *on my own* (all without a hint), *with help* (all after hints), *explained* (at least one question needed the AI's explanation after the third miss, and the owner said it back).
-4. The AI writes the **concept summary**: the idea and its usual name, how this game does it, what it resembles in the owner's background, the alternative not chosen, something that went wrong here.
+4. The AI writes the **concept summary**: the idea and its usual name, how this project does it, what it resembles in the owner's background, the alternative not chosen, something that went wrong here.
 5. The owner gives 3 to 5 **lessons**, at least one about the process and one thing to do differently.
 6. The script fills in the scorecard.
 
@@ -60,7 +60,7 @@ In this order, so that the owner's answers come first:
 |---|---|
 | Build | Owner scripts passing their tests, and the highest help level of each |
 | Predict | Tweaks with the right predicted direction, out of all |
-| Balance | Targets met, out of those planned |
+| Performance | Targets met, out of those planned |
 | Explain | The rating of each concept |
 | Process | What surprised me, what I would do differently |
 
@@ -189,19 +189,19 @@ tests/                                          unit tests and the repeat runner
 README.md, LICENSE, CHANGELOG.md, docs/design.md
 ```
 
-In a game, written by `/setup-learning`:
+In a project, written by `/setup-learning`:
 
 | File | Content | In git |
 |---|---|---|
-| `.claude/learning/project.json` | code folders, file extensions, TODO and test marks, suites and their result format, folder for phase files, the owner's background; optional: `domain` (the field, for the AI), `words` (`{"project": "game", "targets": "balance"}` by default, used by every fixed text), `tuning` (`true` by default) | yes |
-| `.claude/learning/config.json` | `{ "rehearsal": false }` | no |
-| `.claude/learning/local/`, `rehearsal/`, `rehearsal-reports/` | state of this machine, rehearsal | no |
+| `.guided-learning/project.json` | code folders, file extensions, TODO and test marks, suites and their result format, folder for phase files, the owner's background; optional: `domain` (the field, for the AI), `words` (`{"project": "project", "targets": "performance"}` by default, used by every fixed text), `tuning` (`true` by default) | yes |
+| `.guided-learning/config.json` | `{ "rehearsal": false }` | no |
+| `.guided-learning/local/`, `rehearsal/`, `rehearsal-reports/` | state of this machine, rehearsal | no |
 | `<docs>/learning/phase-N.plan.json` | concepts, owner scripts, targets, questions and points. Locked after approval, with its hash | yes |
 | `<docs>/learning/phase-N.json` | status, branch, locks, log, ratings, test results. Written only by the script | yes |
 | `<docs>/learning/phase-N.md` | notes for later, answers, concept summary, lessons. Prose, written by AI and owner | yes |
 | `CLAUDE.md` | a short section, added after the owner agrees | yes |
 
-Test results: `learning.py record-tests <suite> <file>` reads NUnit 3 or JUnit XML. Only Unity is tested. An engine with no such output can use a file of `name,pass|fail` lines.
+Test results: `learning.py record-tests <suite> <file>` reads NUnit 3 or JUnit XML. Only sample files are tested. A test tool with no such output can use a file of `name,pass|fail` lines.
 
 ## Sessions ✓
 
@@ -223,7 +223,7 @@ Optional. If it is installed, its skills stay as they are, and the `CLAUDE.md` s
 
 ## Rehearsal ✓
 
-`.claude/learning/config.json` holds a switch, `{ "rehearsal": true }`. While it is on, the commands work on a fake project in `.claude/learning/rehearsal/`. ✓ Every change from off to on starts the rehearsal again, so the workflow can be tested for consistency whenever it changes.
+`.guided-learning/config.json` holds a switch, `{ "rehearsal": true }`. While it is on, the commands work on a fake project in `.guided-learning/rehearsal/`. ✓ Every change from off to on starts the rehearsal again, so the workflow can be tested for consistency whenever it changes.
 
 | | Off | On |
 |---|---|---|
@@ -246,22 +246,22 @@ Optional. If it is installed, its skills stay as they are, and the `CLAUDE.md` s
 | 1. Unit tests of `learning.py`: every state of a phase, broken and missing files, the switch | AI | All pass |
 | 2. Repeat runs: each enforced behavior 10 times, with the plugin loaded by `--plugin-dir`, in default, acceptEdits and auto mode, with the model used for real work | AI | 10 of 10. A miss is a defect; after the fix the 10 start again |
 | 3. Rehearsal in the VS Code panel, twice, the second time in new chats only | Owner | Every line of the checklist matches |
-| 4. A first real game: AI edits through the engine's MCP, real result files from editor and batch mode | AI | Noticed and read correctly |
+| 4. A first real project: AI edits through an MCP server, real result files from the editor and the command line | AI | Noticed and read correctly |
 | 5. Release 0.1.0: push | Owner says so | |
 | 6. Pilot: one real phase | Owner | The owner agrees to keep it |
 
-Before every later release, steps 1 to 3 are repeated. Releases are git tags with a version in `plugin.json`, so a game can stay on one.
+Before every later release, steps 1 to 3 are repeated. Releases are git tags with a version in `plugin.json`, so a project can stay on one.
 
 **Already tried** on 2026-11-25, in throwaway projects with Claude Code 2.1.331 in print mode on Windows, with a small model and mostly once: the status text at session start, the inserted status (same line in 5 of 5 runs), blocking `/start-phase`, refusing edits in acceptEdits and auto mode and in a subagent, noticing a change through the shell, refusing an AI that starts `/finish-phase`, and sending back an answer without the closing text. As a plugin: the status, blocking, refusal, and the short command name. `!` commands need `allowed-tools`.
 
-**Not tried:** changes through an engine's MCP, bypass mode, macOS and Linux.
+**Not tried:** changes through an MCP server, bypass mode, macOS and Linux.
 
 ## Publishing
 
-- The repository is public. It holds nothing about a person or a particular game: examples and the rehearsal use invented ones.
+- The repository is public. It holds nothing about a person or a particular project: examples and the rehearsal use invented ones.
 - Commits use the GitHub hidden email address, set for this repository only.
 - Nothing is pushed before step 5.
 
 ## Left to the builder
 
-Command wording, JSON field names, the fake game, names of tests, and the layout of the reports.
+Command wording, JSON field names, the fake project, names of tests, and the layout of the reports.

@@ -60,7 +60,7 @@ if __name__ == "__main__":
 class FieldTests(unittest.TestCase):
     def test_readme_documents_the_three_settings(self):
         text = read("README.md")
-        self.assertIn("## Other fields than games", text)
+        self.assertIn("## Your field", text)
         for key in ("`domain`", "`words`", "`tuning`"):
             self.assertIn(key, text)
 

@@ -11,7 +11,7 @@ Begin your answer with its line `Learning hooks:`, unchanged. If there is no suc
 
 If the text says REHEARSAL, its rules come first: the other folder, no git, and simulated tests in place of real ones. Run `rehearse fail` or `rehearse pass` only when the owner says so; if results are missing, ask.
 
-Do the open tasks of this part only. Read `phase-N.plan.json` and *Notes for later* in `phase-N.md` first. Both are in the folder `docs` of `.claude/learning/project.json`, like the owner mark and the owner's background. Talk to the owner in the terms of the field: read `domain` and `words` of `.claude/learning/project.json`, and use them for examples, hints and names.
+Do the open tasks of this part only. Read `phase-N.plan.json` and *Notes for later* in `phase-N.md` first. Both are in the folder `docs` of `.guided-learning/project.json`, like the owner mark and the owner's background. Talk to the owner in the terms of the field: read `domain` and `words` of `.guided-learning/project.json`, and use them for examples, hints and names.
 
 ## The owner scripts
 

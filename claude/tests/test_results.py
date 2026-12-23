@@ -9,12 +9,12 @@ from helpers import make_project
 from gl import project, results, state, store, texts
 
 DATA = Path(__file__).resolve().parent / "data"
-_FULL = {"LanternKeeper.MothTests.Turns": "passed", "LanternKeeper.MothTests.FliesToLight": "passed",
-         "LanternKeeper.MothTests.Dies": "failed", "LanternKeeper.MothTests.Sleeps": "skipped"}
+_FULL = {"JobRunner.WorkerTests.Picks": "passed", "JobRunner.WorkerTests.FliesToLight": "passed",
+         "JobRunner.WorkerTests.Stops": "failed", "JobRunner.WorkerTests.Sleeps": "skipped"}
 EXPECT = {
     "nunit.xml": _FULL,
     "junit.xml": _FULL,
-    "plain.csv": {"MothTests.Turns": "passed", "MothTests.FliesToLight": "passed", "MothTests.Dies": "failed"},
+    "plain.csv": {"WorkerTests.Picks": "passed", "WorkerTests.FliesToLight": "passed", "WorkerTests.Stops": "failed"},
 }
 
 
@@ -67,11 +67,11 @@ class ParseTests(unittest.TestCase):
             results.parse(p)
 
     def test_matches(self):
-        self.assertTrue(results.matches("MothTests.Turns", "MothTests.Turns"))
-        self.assertTrue(results.matches("MothTests.Turns", "LanternKeeper.MothTests.Turns(1,2)"))
-        self.assertTrue(results.matches("Turns", "LanternKeeper.MothTests.Turns"))
-        self.assertFalse(results.matches("Turns", "LanternKeeper.MothTests.ReTurns"))
-        self.assertFalse(results.matches("MothTests.Turns", "MothTests.Turn"))
+        self.assertTrue(results.matches("WorkerTests.Picks", "WorkerTests.Picks"))
+        self.assertTrue(results.matches("WorkerTests.Picks", "JobRunner.WorkerTests.Picks(1,2)"))
+        self.assertTrue(results.matches("Picks", "JobRunner.WorkerTests.Picks"))
+        self.assertFalse(results.matches("Picks", "JobRunner.WorkerTests.ReTurns"))
+        self.assertFalse(results.matches("WorkerTests.Picks", "WorkerTests.Turn"))
 
 
 class ReachedTests(unittest.TestCase):
@@ -85,7 +85,7 @@ class ReachedTests(unittest.TestCase):
         self.tmp = Path(tmp.name)
         st = dict({"status": "build", "turn": "owner", "part": 0}, **(stored or {}))
         plan = helpers.full_plan() if plan is None else plan
-        code = {"src/%s.cs" % n: helpers.shell(left) for n in ("Moth", "Lamp", "Keeper")}
+        code = {"src/%s.cs" % n: helpers.shell(left) for n in ("Worker", "Cache", "Importer")}
         self.proj = project.find(make_project(tmp.name, {2: {"state": st, "plan": plan}}, files=code))
         if "planHash" not in st:
             self.proj.update_state(2, lambda d: d.update(planHash=store.file_hash(self.proj.plan_path(2))))
@@ -99,14 +99,14 @@ class ReachedTests(unittest.TestCase):
     def test_written_when_everything_is_handed_over_and_done(self):
         self.make()
         self.assertEqual(self.record(self.PASS), "tune")
-        self.assertEqual(self.record("GameTests.Ends,fail\n"), "tune")   # no planned owner test
-        self.assertEqual(self.record("MothTests.Dies,pass\n"), "tune")
+        self.assertEqual(self.record("AppTests.Ends,fail\n"), "tune")   # no planned owner test
+        self.assertEqual(self.record("WorkerTests.Stops,pass\n"), "tune")
 
     def test_a_recorded_failure_clears_it_until_all_is_done_again(self):
         self.make()
         self.record(self.PASS)
-        self.assertIsNone(self.record("Game.MothTests.Dies(1),fail\n"))
-        for name in ("Moth", "Lamp"):   # a save makes the failure old
+        self.assertIsNone(self.record("App.WorkerTests.Stops(1),fail\n"))
+        for name in ("Worker", "Cache"):   # a save makes the failure old
             os.utime(str(self.proj.root / "src" / (name + ".cs")), (helpers.FRESH - 1000,) * 2)
         self.assertEqual(state.compute(self.proj, 2).status, "build")
         self.assertIsNone(self.record(self.PASS))   # older than the code
@@ -117,9 +117,9 @@ class ReachedTests(unittest.TestCase):
     def test_a_failure_that_is_older_than_the_code_clears_it_too(self):
         self.make()
         self.record(self.PASS)
-        for name in ("Moth", "Lamp"):
+        for name in ("Worker", "Cache"):
             os.utime(str(self.proj.root / "src" / (name + ".cs")), (helpers.FRESH - 1000,) * 2)
-        self.assertIsNone(self.record("LampTests.Glows,fail\n"))
+        self.assertIsNone(self.record("CacheTests.Stores,fail\n"))
 
     def test_an_unforeseen_error_is_not_hidden(self):
         self.make()
@@ -135,7 +135,7 @@ class ReachedTests(unittest.TestCase):
 
     def test_not_written_before(self):
         self.make()
-        self.assertIsNone(self.record(self.PASS.replace("Glows,pass", "Glows,fail")))
+        self.assertIsNone(self.record(self.PASS.replace("Stores,pass", "Stores,fail")))
         self.make(left=["1.1"])
         self.assertIsNone(self.record(self.PASS))
         self.make({"turn": "ai"})
@@ -145,7 +145,7 @@ class ReachedTests(unittest.TestCase):
         self.make({"part": 1}, plan=helpers.full_plan(parts=helpers.TWO_PARTS))
         self.assertEqual(self.record(self.PASS), "tune")
         self.make()
-        (self.proj.root / "src" / "Lamp.cs").unlink()
+        (self.proj.root / "src" / "Cache.cs").unlink()
         self.assertIsNone(self.record(self.PASS))
 
     def test_not_written_for_scripts_or_parts_that_are_not_approved(self):
@@ -167,8 +167,8 @@ class RecordTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         root = make_project(self.tmp.name, {2: {"state": {"status": "build"}}})
         self.proj = project.find(root)
-        self.code = Path(root) / "src" / "Moth.cs"
-        self.code.write_text("class Moth {}")
+        self.code = Path(root) / "src" / "Worker.cs"
+        self.code.write_text("class Worker {}")
         os.utime(self.code, (1000, 1000))
 
     def result_file(self, name, text, mtime):
@@ -188,7 +188,7 @@ class RecordTests(unittest.TestCase):
 
     def test_skipped_not_stored(self):
         results.record(self.proj, 2, "Unit", DATA / "junit.xml")
-        self.assertNotIn("LanternKeeper.MothTests.Sleeps", self.state()["results"]["Unit"]["tests"])
+        self.assertNotIn("JobRunner.WorkerTests.Sleeps", self.state()["results"]["Unit"]["tests"])
 
     def test_unknown_suite_is_refused(self):
         with self.assertRaises(results.ResultError) as c:
@@ -225,15 +225,15 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(r["time"], 6000)
 
     def test_the_names_a_suite_has_had_are_kept(self):
-        a = self.result_file("a.csv", "Game.A.x(1),pass\nGame.A.x(2),fail\nB.y,pass\n", 3000)
+        a = self.result_file("a.csv", "App.A.x(1),pass\nApp.A.x(2),fail\nB.y,pass\n", 3000)
         results.record(self.proj, 2, "Unit", a)
-        self.assertEqual(self.state()["results"]["Unit"]["known"], ["B.y", "Game.A.x"])
+        self.assertEqual(self.state()["results"]["Unit"]["known"], ["App.A.x", "B.y"])
         os.utime(self.code, (5000, 5000))
         results.record(self.proj, 2, "Unit", self.result_file("b.csv", "C.z,pass\n", 6000))
         r = self.state()["results"]["Unit"]
-        self.assertEqual((r["tests"], r["known"]), ({"C.z": "passed"}, ["B.y", "C.z", "Game.A.x"]))
+        self.assertEqual((r["tests"], r["known"]), ({"C.z": "passed"}, ["App.A.x", "B.y", "C.z"]))
         results.record(self.proj, 2, "Unit", self.result_file("c.csv", "D.w,pass\n", 7000))
-        self.assertEqual(self.state()["results"]["Unit"]["known"], ["B.y", "C.z", "D.w", "Game.A.x"])
+        self.assertEqual(self.state()["results"]["Unit"]["known"], ["App.A.x", "B.y", "C.z", "D.w"])
 
     def test_the_names_of_results_from_before_are_kept(self):
         for odd in ({}, {"known": 5}, {"known": [5, None]}):
@@ -250,7 +250,7 @@ class RecordTests(unittest.TestCase):
         os.utime(self.code, (kw.pop("saved", 1000),) * 2)
         return state.suite_items(self.proj, self.state(), **kw)
 
-    ALL = "Game.A.x(1),pass\nA.y,pass\nB.z,pass\n"
+    ALL = "App.A.x(1),pass\nA.y,pass\nB.z,pass\n"
 
     def test_a_filtered_run_after_a_change_is_not_the_whole_suite(self):
         code = "class A { void x() {} void y() {} } class B { void z() {} }"
@@ -309,7 +309,7 @@ class RecordTests(unittest.TestCase):
         """A JUnit file; A_x means the test x of class A."""
         kids = {"pass": "", "fail": "<failure/>", "skip": "<skipped/>"}
         return "<testsuite>%s</testsuite>" % "".join(
-            '<testcase classname="Game.%s" name="%s">%s</testcase>' % (k[0], k[2:], kids[v]) for k, v in outcomes.items())
+            '<testcase classname="App.%s" name="%s">%s</testcase>' % (k[0], k[2:], kids[v]) for k, v in outcomes.items())
 
     def skipped(self):
         return self.state()["results"]["Unit"].get("skipped")
@@ -318,7 +318,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(self.changed(self.CODE, (6000, self.xml(A_x="pass", A_y="skip", B_z="pass"))), [])
         entry = self.state()["results"]["Unit"]
         self.assertEqual((entry["skipped"], entry["tests"]),
-                         (["Game.A.y"], {"Game.A.x": "passed", "Game.B.z": "passed"}))
+                         (["App.A.y"], {"App.A.x": "passed", "App.B.z": "passed"}))
 
     def test_a_skipped_test_hides_no_other(self):
         self.assertEqual(self.changed(self.CODE, (6000, self.xml(A_x="pass", A_y="skip"))),
@@ -333,27 +333,27 @@ class RecordTests(unittest.TestCase):
 
     def test_skipped_names_are_merged_and_taken_out_by_a_result(self):
         self.changed(self.CODE, (6000, self.xml(A_x="pass", A_y="skip")), (6100, self.xml(A_x="pass", B_z="skip")))
-        self.assertEqual(self.skipped(), ["Game.A.y", "Game.B.z"])
+        self.assertEqual(self.skipped(), ["App.A.y", "App.B.z"])
         self.items(self.CODE, (6200, self.xml(A_y="pass", B_z="fail")), saved=5000)
         self.assertEqual(self.skipped(), [])
         self.assertEqual(self.state()["results"]["Unit"]["tests"],
-                         {"Game.A.x": "passed", "Game.A.y": "passed", "Game.B.z": "failed"})
+                         {"App.A.x": "passed", "App.A.y": "passed", "App.B.z": "failed"})
 
     def test_a_later_skip_hides_no_result(self):
         items = self.changed(self.CODE, (6000, self.xml(A_x="pass", A_y="fail", B_z="pass")),
                              (6100, self.xml(A_x="skip", A_y="skip", B_z="pass")))
-        self.assertEqual(items, [texts.suite_failing("Unit", ["Game.A.y"])])
+        self.assertEqual(items, [texts.suite_failing("Unit", ["App.A.y"])])
         self.assertEqual(self.skipped(), [])
 
     def nunit(self, result):
-        return ('<test-run><test-case fullname="Game.A.x" result="Passed"/><test-case fullname="Game.B.z" result="Passed"/>'
-                '<test-case fullname="Game.A.y" result="%s"/></test-run>' % result)
+        return ('<test-run><test-case fullname="App.A.x" result="Passed"/><test-case fullname="App.B.z" result="Passed"/>'
+                '<test-case fullname="App.A.y" result="%s"/></test-run>' % result)
 
     def test_nunit_results_that_count_as_seen(self):
         for result in ("Skipped", "Ignored", "NotRun", "skipped"):
             self.setUp()
             self.assertEqual(self.changed(self.CODE, (6000, self.nunit(result))), [], result)
-            self.assertEqual(self.skipped(), ["Game.A.y"])
+            self.assertEqual(self.skipped(), ["App.A.y"])
 
     def test_nunit_results_that_do_not_count_as_seen(self):
         for result in ("Inconclusive", "NotRunnable", "Cancelled", "Warning", "Odd", ""):
@@ -361,12 +361,12 @@ class RecordTests(unittest.TestCase):
             self.assertEqual(self.changed(self.CODE, (6000, self.nunit(result))),
                              [texts.suite_not_run("Unit", ["A.y"])], result)
             entry = self.state()["results"]["Unit"]
-            self.assertEqual((entry["skipped"], sorted(entry["tests"])), ([], ["Game.A.x", "Game.B.z"]))
+            self.assertEqual((entry["skipped"], sorted(entry["tests"])), ([], ["App.A.x", "App.B.z"]))
 
     def test_a_repeated_name_that_was_once_not_run_is_not_seen(self):
         for a, b in (("Skipped", "Inconclusive"), ("Inconclusive", "Skipped")):
             self.setUp()
-            text = self.nunit(a).replace("</test-run>", '<test-case fullname="Game.A.y" result="%s"/></test-run>' % b)
+            text = self.nunit(a).replace("</test-run>", '<test-case fullname="App.A.y" result="%s"/></test-run>' % b)
             self.assertEqual(self.changed(self.CODE, (6000, text)), [texts.suite_not_run("Unit", ["A.y"])])
 
     def test_a_file_with_only_such_results_is_refused(self):
@@ -390,11 +390,11 @@ class RecordTests(unittest.TestCase):
 
     def test_damaged_skipped_names_count_as_none(self):
         self.changed(self.CODE, (6000, self.xml(A_x="pass", B_z="pass")))
-        for odd in (5, "Game.A.y", [5, None], {"Game.A.y": 1}):
+        for odd in (5, "App.A.y", [5, None], {"App.A.y": 1}):
             self.proj.update_state(2, lambda d: d["results"]["Unit"].update(skipped=odd))
             self.assertEqual(state.suite_items(self.proj, self.state()), [texts.suite_not_run("Unit", ["A.y"])], odd)
         results.record(self.proj, 2, "Unit", self.result_file("b.xml", self.xml(A_x="pass", A_y="skip"), 6100))
-        self.assertEqual(self.skipped(), ["Game.A.y"])
+        self.assertEqual(self.skipped(), ["App.A.y"])
 
     def test_many_names_are_cut(self):
         names = ["A.t%d" % i for i in range(9)]

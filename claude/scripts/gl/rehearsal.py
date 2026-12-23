@@ -1,7 +1,7 @@
-"""The rehearsal: a fake project in .claude/learning/rehearsal, made again at each restart.
+"""The rehearsal: a fake project in .guided-learning/rehearsal, made again at each restart.
 
 sync() makes it. The simulation stands in for tests, merge and branch. The checklist is ticked as far
-as the script sees the outcome. Only sync() deletes, and only inside <root>/.claude/learning/rehearsal.
+as the script sees the outcome. Only sync() deletes, and only inside <root>/.guided-learning/rehearsal.
 """
 import json
 import os
@@ -92,12 +92,12 @@ def _is_link(path):
 
 
 def _checked_folder(project):
-    """<root>/.claude/learning/rehearsal. Refused unless it is (or can become) a real folder at exactly
+    """<root>/.guided-learning/rehearsal. Refused unless it is (or can become) a real folder at exactly
     that place, with nothing of the real project in it."""
-    folder = os.path.join(os.path.realpath(project.root), ".claude", "learning", "rehearsal")
+    folder = os.path.join(os.path.realpath(project.root), ".guided-learning", "rehearsal")
     if os.path.lexists(folder) and (_is_link(folder) or not os.path.isdir(folder)):
         raise RehearsalError(texts.rehearsal_not_usable(folder))
-    if norm(folder) != os.path.normcase(folder):   # .claude or learning is a link
+    if norm(folder) != os.path.normcase(folder):   # .guided-learning is a link
         raise RehearsalError(texts.rehearsal_not_usable(folder))
     for real in [project.docs] + project.code_dirs:
         if inside(real, folder):
@@ -197,7 +197,7 @@ def _is_current(project, seen, stamp):
     folder = project.rehearsal_folder
     return (type(seen.get("mtime")) is int and seen["mtime"] == stamp and _run_of(seen) > 0
             and (folder / LEARNING / "project.json").is_file()
-            and not any(_is_link(p) for p in (folder, folder.parent, folder.parent.parent)))   # then it is refused
+            and not any(_is_link(p) for p in (folder, folder.parent)))   # then it is refused
 
 
 def _restart(project, seen):

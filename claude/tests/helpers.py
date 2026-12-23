@@ -24,7 +24,7 @@ def write_json(path, data):
 
 
 def make_project(tmp, phases=None, settings=None, files=None):
-    """Build a Lantern Keeper project under tmp and return its root.
+    """Build a Job Runner project under tmp and return its root.
 
     phases: {n: {"state": dict, "plan": dict, "md": str}}; each key is optional.
     settings: keys that replace those of PROJECT_JSON.
@@ -32,7 +32,7 @@ def make_project(tmp, phases=None, settings=None, files=None):
     """
     root = Path(tmp)
     cfg = dict(PROJECT_JSON, **(settings or {}))
-    write_json(root / ".claude" / "learning" / "project.json", cfg)
+    write_json(root / ".guided-learning" / "project.json", cfg)
     docs = root / cfg["docs"]
     docs.mkdir(parents=True, exist_ok=True)
     for d in cfg["code"]:
@@ -61,13 +61,13 @@ def shell(todos):
 
 
 def script(sid, name, todos, tests=(), path=None):
-    return {"id": sid, "name": name, "path": path or "src/%s.cs" % name, "concept": "ai",
+    return {"id": sid, "name": name, "path": path or "src/%s.cs" % name, "concept": "states",
             "todos": list(todos), "tests": list(tests)}
 
 
 def plan(scripts, parts=None, targets=None):
-    """A Lantern Keeper plan; by default all scripts are in one part."""
-    return {"phase": 2, "concepts": [{"id": "ai", "name": "Enemy AI"}],
+    """A Job Runner plan; by default all scripts are in one part."""
+    return {"phase": 2, "concepts": [{"id": "states", "name": "Worker states"}],
             "parts": parts or [{"name": "Part 1", "tasks": ["Shells and tests"],
                                 "scripts": [s["id"] for s in scripts]}],
             "scripts": scripts, "targets": targets or [], "questions": []}
@@ -80,11 +80,11 @@ FULL_MD = """# Phase 2
 ## Answers
 
 ### q1
-It takes the nearest lamp in range.
+It takes the shortest queue within the limit.
 
 ## Concept summary
 
-### Enemy AI
+### Worker states
 A state machine with two states.
 
 ## Lessons
@@ -107,37 +107,37 @@ def suite_result(tests, time=FRESH):
 
 def set_switch(root, text):
     """Write config.json with the given raw text (str or bytes)."""
-    p = Path(root) / ".claude" / "learning" / "config.json"
+    p = Path(root) / ".guided-learning" / "config.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
 
 
 def mark_seen(root, run=1):
     """Note config.json as seen, so that the rehearsal folder of a test is not made again."""
-    learning = Path(root) / ".claude" / "learning"
+    learning = Path(root) / ".guided-learning"
     write_json(learning / "local" / "seen.json", {"mtime": (learning / "config.json").stat().st_mtime_ns, "run": run})
 
 
 def full_plan(n=2, parts=None):
-    """A complete plan: three scripts (Moth, Lamp, Keeper) in one part, one concept, one target."""
-    scripts = [script(1, "Moth", ["1.1", "1.2"], ["MothTests.Turns", "MothTests.Dies"]),
-               script(2, "Lamp", ["2.1"], ["LampTests.Glows"]),
-               script(3, "Keeper", ["3.1"], ["KeeperTests.Walks"])]
-    targets = [{"id": "wins", "text": "Average player wins", "measure": "20 bot runs",
-                "settings": ["Moth.speed"], "min": 40, "max": 60}]
+    """A complete plan: three scripts (Worker, Cache, Importer) in one part, one concept, one target."""
+    scripts = [script(1, "Worker", ["1.1", "1.2"], ["WorkerTests.Picks", "WorkerTests.Stops"]),
+               script(2, "Cache", ["2.1"], ["CacheTests.Stores"]),
+               script(3, "Importer", ["3.1"], ["ImporterTests.Imports"])]
+    targets = [{"id": "jobs", "text": "Jobs done per minute", "measure": "20 test runs",
+                "settings": ["Worker.speed"], "min": 40, "max": 60}]
     result = plan(scripts, parts, targets)
-    result.update(phase=n, questions=[{"id": "q1", "concept": "ai", "text": "How does it choose a target?",
-                                       "points": ["nearest", "in range"]}])
+    result.update(phase=n, questions=[{"id": "q1", "concept": "states", "text": "How does it choose a queue?",
+                                       "points": ["shortest", "within the limit"]}])
     return result
 
 
-TWO_PARTS = [{"name": "Moths", "tasks": ["Shells", "Tests"], "scripts": [1, 2]},
-             {"name": "Keeper", "tasks": ["Shell"], "scripts": [3]}]
+TWO_PARTS = [{"name": "Workers", "tasks": ["Shells", "Tests"], "scripts": [1, 2]},
+             {"name": "Importer", "tasks": ["Shell"], "scripts": [3]}]
 
 # The test code of full_plan, without the owner mark.
-TEST_CODE = {"src/MothTests.cs": "class MothTests { void Turns() {} void Dies() {} }\n",
-             "src/LampTests.cs": "class LampTests { void Glows() {} }\n",
-             "src/KeeperTests.cs": "class KeeperTests { void Walks() {} }\n"}
+TEST_CODE = {"src/WorkerTests.cs": "class WorkerTests { void Picks() {} void Stops() {} }\n",
+             "src/CacheTests.cs": "class CacheTests { void Stores() {} }\n",
+             "src/ImporterTests.cs": "class ImporterTests { void Imports() {} }\n"}
 
 
 def git(root, *args):
@@ -158,7 +158,7 @@ def git_init(root):
         git(root, "init", "-q")
     except OSError:
         return False
-    (Path(root) / ".gitignore").write_bytes(b".claude/learning/local/\n.claude/learning/config.json\n")
+    (Path(root) / ".gitignore").write_bytes(b".guided-learning/local/\n.guided-learning/config.json\n")
     commit(root)
     git(root, "branch", "-q", "-M", "main")
     return True

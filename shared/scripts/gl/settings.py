@@ -1,4 +1,4 @@
-"""The check of project.json, the settings of a game."""
+"""The check of project.json, the settings of a project."""
 import re
 
 from . import texts
@@ -14,14 +14,14 @@ def _list_of(good):
 
 
 def _folder(value):
-    """True for a folder below the game's root, written with "/"."""
+    """True for a folder below the project's root, written with "/"."""
     if not _line(value) or re.search(r'[\\:*?"<>|]', value) or value.startswith("~"):
         return False
     return not any(part in ("", ".", "..") for part in re.sub("/$", "", value).split("/"))
 
 
 def _docs_folder(value):
-    return _folder(value) and value.split("/")[0].casefold() != ".claude"
+    return _folder(value) and value.split("/")[0].casefold() != ".guided-learning"
 
 
 def _code_folder(value):
@@ -82,7 +82,7 @@ def wrong(settings):
 
 
 def unknown(settings):
-    """The keys that are no setting. In the project.json of a game they are only named in the status line."""
+    """The keys that are no setting. In the project.json of a project they are only named in the status line."""
     return [key for key in settings if key not in _CHECKS and key not in OPTIONAL]
 
 

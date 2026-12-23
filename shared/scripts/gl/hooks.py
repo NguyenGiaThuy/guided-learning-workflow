@@ -128,7 +128,7 @@ def _workflow_refusal(p, phases, target, name):
 
 
 def _in_code(p, target):
-    """True for a file in a code folder. Plans, notes and .claude/learning with the rehearsal are no code,
+    """True for a file in a code folder. Plans, notes and .guided-learning with the rehearsal are no code,
     also if a code folder holds them."""
     if inside(target, p.root / LEARNING):
         return False
@@ -283,7 +283,7 @@ def _pre_tool_use(found, data, cwd):
 
 
 def _edit_from_outside(data, cwd):
-    """An edit in a chat without a project: only a file of a game is guarded, all else is silent."""
+    """An edit in a chat without a project: only a file of a project is guarded, all else is silent."""
     try:
         target = _edited_file(data, cwd)
     except (HookError, OSError, ValueError, TypeError):
@@ -560,7 +560,7 @@ EVENTS = tuple(_HANDLERS)
 
 
 def _outside(event, data, cwd):
-    """No project here. A file of a game may still be edited, or project.json just have gone."""
+    """No project here. A file of a project may still be edited, or project.json just have gone."""
     if not isinstance(data, dict):
         return None
     if event == "PreToolUse":

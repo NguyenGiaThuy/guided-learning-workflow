@@ -4,7 +4,7 @@ Read this first, then the `HANDOFF.md` in your tool's folder. Both are written f
 
 ## What the project is
 
-A plugin for people who build a game with an AI in order to learn. The AI does the surrounding work, the owner of the game writes the key scripts, and every phase ends with a wrap-up. The point is that rules are **enforced by a script and hooks**, not left to the AI's goodwill. A port that only copies the instructions is not a port.
+A plugin for people who build a project with an AI in order to learn. The AI does the surrounding work, the owner of the project writes the key scripts, and every phase ends with a wrap-up. The point is that rules are **enforced by a script and hooks**, not left to the AI's goodwill. A port that only copies the instructions is not a port.
 
 - Behavior and reasons: `claude/docs/design.md`
 - The user's view: `claude/README.md`
@@ -43,7 +43,7 @@ Solve these in `shared/` so that one script serves all tools. Do not fork the co
 | `regression/checks.py` | prompts such as `/summarize-phase 2` are written with `/` |
 | `regression/steps.py` (`CLOSING`) | expects `/start-phase 3` |
 
-The data folder `.claude/learning/` is also in the shared code. Keep it unless the owner says otherwise, so that one game works with several tools.
+The data folder `.guided-learning/` is also in the shared code, so that one project works with several tools without tying state to any AI tool.
 
 ## Rules
 

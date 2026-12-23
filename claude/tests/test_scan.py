@@ -53,16 +53,16 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(scan.owner_marks(proj, ["Explicit.Own", "Owner.Other"]), [])
         self.assertEqual(scan.owner_marks(proj, []), [])
 
-    def declares(self, line, test="GameTests.Move"):
-        return scan.declares("class GameTests {\n%s\n}\n" % line, test)
+    def declares(self, line, test="AppTests.Move"):
+        return scan.declares("class AppTests {\n%s\n}\n" % line, test)
 
     def test_declarations(self):
         for line in ("public void Move() {}", "    void Move () {", "[Test] public async Task Move()",
-                     "async Task<int> Move()", "[UnityTest] public IEnumerator<int> Move()", "IEnumerator Move() {",
+                     "async Task<int> Move()", "[SlowTest] public IEnumerator<int> Move()", "IEnumerator Move() {",
                      "Dictionary<string, List<int>> Move()", "int[] Move()", "int[][] Move()", "void Move<T>(T x)",
                      "public static void Move<TKey, TValue> (TKey k)", "def Move(self):", "async def Move(self):",
                      "fn Move() {", "func Move():", "function Move() {", "fun Move() {", "\tvoid\tMove(int speed)",
-                     "class GameTests { void Other() {} void Move() {} }", "g.Move(); void Move() {}",
+                     "class AppTests { void Other() {} void Move() {} }", "g.Move(); void Move() {}",
                      "[Category(\"http://x\")] public void Move()"):
             self.assertTrue(self.declares(line), line)
         self.assertTrue(scan.declares("def test_move(self):\n", "test_move"))   # a name without a class
@@ -82,27 +82,27 @@ class ScanTests(unittest.TestCase):
     def test_a_custom_name_is_declared_by_its_literal(self):
         for line in ('[TestCase(1, TestName="MoveOne")]', "[TestCase(1, TestName = 'MoveOne')]",
                      'yield return new TestCaseData(1).SetName("MoveOne");', 'x.SetName(@"MoveOne")'):
-            self.assertTrue(self.declares(line, "Game.GameTests.MoveOne"), line)
-        self.assertTrue(self.declares('[TestCase(1, TestName="Move one")]', "Game.GameTests.Move one"))
+            self.assertTrue(self.declares(line, "App.AppTests.MoveOne"), line)
+        self.assertTrue(self.declares('[TestCase(1, TestName="Move one")]', "App.AppTests.Move one"))
         for line in ('[TestCase(1, TestName="MoveOneMore")]', '[TestCase(1, TestName="A MoveOne")]', 'x = MoveOne;',
                      '// [TestCase(1, TestName="MoveOne")]', "x = \"MoveOne';"):
-            self.assertFalse(self.declares(line, "Game.GameTests.MoveOne"), line)
-        self.assertFalse(scan.declares('class Other { [TestCase(1, TestName="MoveOne")] }', "GameTests.MoveOne"))
+            self.assertFalse(self.declares(line, "App.AppTests.MoveOne"), line)
+        self.assertFalse(scan.declares('class Other { [TestCase(1, TestName="MoveOne")] }', "AppTests.MoveOne"))
 
     def test_a_macro_declares_a_test(self):
-        for line in ("TEST(GameTests, Move) {", "TEST_F(GameTests,Move)", "  TEST_F ( GameTests , Move ) {"):
+        for line in ("TEST(AppTests, Move) {", "TEST_F(AppTests,Move)", "  TEST_F ( AppTests , Move ) {"):
             self.assertTrue(self.declares(line), line)
-        for line in ("TEST(GameTests, Moves) {", "TEST(Other, Move)", "// TEST(GameTests, Move)", "RUN(GameTests, Move)",
-                     "MYTEST(GameTests, Move)"):
+        for line in ("TEST(AppTests, Moves) {", "TEST(Other, Move)", "// TEST(AppTests, Move)", "RUN(AppTests, Move)",
+                     "MYTEST(AppTests, Move)"):
             self.assertFalse(self.declares(line), line)
 
     def test_generic_arguments_do_not_count(self):
-        for name, parts in (("Game.A.Move<Int32>(1)", ("A", "Move")), ("Game.A.Move<System.Int32>", ("A", "Move")),
+        for name, parts in (("App.A.Move<Int32>(1)", ("A", "Move")), ("App.A.Move<System.Int32>", ("A", "Move")),
                             ("A.Move<Dictionary<System.Int32,List<X>>>(1)", ("A", "Move")),
-                            ("Game.A<System.Int32>.Move", ("A", "Move")), ("A.Move(\"a<b>.c\")", ("A", "Move")),
+                            ("App.A<System.Int32>.Move", ("A", "Move")), ("A.Move(\"a<b>.c\")", ("A", "Move")),
                             ("A.a<b", ("A", "a<b")), ("A.a < b > c", ("A", "a < b > c")), ("Move", ("Move",))):
             self.assertEqual(scan.class_and_method(name), parts, name)
-        self.assertTrue(self.declares("void Move<T>(T x) {}", "GameTests.Move<Int32>(1)"))
+        self.assertTrue(self.declares("void Move<T>(T x) {}", "AppTests.Move<Int32>(1)"))
 
     def test_a_fixture_with_arguments_is_declared(self):
         code = "namespace Ns {\n[TestFixture(1)]\nclass Fixture {\n  public Fixture(int n) {}\n  void Method() {}\n}\n}"
@@ -114,8 +114,8 @@ class ScanTests(unittest.TestCase):
         start = time.monotonic()
         for line in ("a" * 32000, "Move" * 8000, "Move<" * 6400, "<a> " * 8000, "a " * 16000, " " * 32000 + "Move",
                      "TEST" * 8000, "TEST( " * 5300, "Move " * 6400, "\"Move, " * 5000, "Move" + " " * 32000):
-            self.assertFalse(self.declares(line + " GameTests Move", "GameTests.Move"), line[:20])
-        self.assertTrue(self.declares("a" * 32000 + " void Move()", "GameTests.Move"))
+            self.assertFalse(self.declares(line + " AppTests Move", "AppTests.Move"), line[:20])
+        self.assertTrue(self.declares("a" * 32000 + " void Move()", "AppTests.Move"))
         names = ["test%d" % i for i in range(1000)]
         code = "class A {\n%s\n}\n" % "\n".join("  void %s() {}\n  // a\n  b();" % n for n in names)
         root = make_project(self.tmp.name + "/q", files={"src/A.cs": code})
@@ -123,8 +123,8 @@ class ScanTests(unittest.TestCase):
         self.assertLess(time.monotonic() - start, 5)
 
     def test_a_declaration_needs_the_class_in_the_same_file(self):
-        self.assertFalse(scan.declares("class GameTests2 { void Move() {} }", "GameTests.Move"))
-        self.assertTrue(scan.declares("class GameTests { void Move() {} }", "Lantern.GameTests.Move(1, 2)"))
+        self.assertFalse(scan.declares("class AppTests2 { void Move() {} }", "AppTests.Move"))
+        self.assertTrue(scan.declares("class AppTests { void Move() {} }", "Queue.AppTests.Move(1, 2)"))
         root = make_project(self.tmp.name + "/p", files={"src/A.cs": "class A { void x() { b.y(); } }",
                                                          "src/B.cs": "class B { int y() { return x(); } }"})
         self.assertEqual(scan.declared_tests(project.find(root), ["A.x", "A.y", "B.x", "B.y"]), ["A.x", "B.y"])

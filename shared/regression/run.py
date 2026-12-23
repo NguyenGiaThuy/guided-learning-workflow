@@ -40,8 +40,8 @@ def run_suite(tool="claude", ai=None, workdir=None, jobs=1, progress=None):
     driver, walk, rehearsal = _load(tool)
     folder = Path(workdir or tempfile.mkdtemp(prefix="gl-regression-"))
     try:
-        game = walk.Game(driver.Driver(folder / "game"), folder)
-        return walk.walk([c.id for c in rehearsal.checklist()], game, ai, jobs=jobs, progress=progress)
+        sandbox = walk.Sandbox(driver.Driver(folder / "sandbox"), folder)
+        return walk.walk([c.id for c in rehearsal.checklist()], sandbox, ai, jobs=jobs, progress=progress)
     finally:
         if not workdir:
             shutil.rmtree(str(folder), ignore_errors=True)

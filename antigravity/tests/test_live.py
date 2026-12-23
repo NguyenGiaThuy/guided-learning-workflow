@@ -73,7 +73,7 @@ class AntigravityLiveTests(unittest.TestCase):
             _delta(1, "1."),
             _tool(2, "run_command", {"CommandLine": "python learning.py status"}, state="ACTIVE"),
             _tool(2, "run_command", {"CommandLine": "python learning.py status"}, state="DONE"),
-            _tool(3, "edit_file", {"Path": "/p/src/Moth.cs"}, state="ERROR",
+            _tool(3, "edit_file", {"Path": "/p/src/Worker.cs"}, state="ERROR",
                   error="tool call denied by a pre-tool hook"),
             _delta(4, "Subagent reply", conv="sub-1"),
             _tool(4, "edit_file", {"Path": "/p/src/Sub.cs"}, conv="sub-1"),
@@ -88,7 +88,7 @@ class AntigravityLiveTests(unittest.TestCase):
         self.assertFalse(any(a.startswith("-p=") for a in cmd))
         self.assertEqual(got.replies, ["Part 1.\nPart 2.", "Second turn."])
         self.assertEqual(got.commands, ["python learning.py status"])
-        self.assertEqual(got.edits, ["/p/src/Moth.cs"])
+        self.assertEqual(got.edits, ["/p/src/Worker.cs"])
 
     def test_saves_notes_uses_auto_mode(self):
         events = [_init(), _result("ok")]
@@ -109,7 +109,7 @@ class AntigravityLiveTests(unittest.TestCase):
 
     def test_permission_auto_denial_is_not_run(self):
         events = [_init(), _result("ok", denied=[
-            {"action": "write_file", "target": "C:\\p\\.claude\\learning\\rehearsal\\Docs\\a.md"}])]
+            {"action": "write_file", "target": "C:\\p\\.guided-learning\\rehearsal\\Docs\\a.md"}])]
         with self.assertRaises(walk.NotRun):
             self.chat(events)
         events_empty = [_init(), _result("", denied=[{"action": "command", "display_name": "Bash"}])]

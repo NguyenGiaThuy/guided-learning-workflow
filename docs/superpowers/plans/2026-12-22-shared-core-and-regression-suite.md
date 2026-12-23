@@ -34,7 +34,7 @@
 |---|---|
 | `shared/scripts/`, `shared/templates/`, `shared/rehearsal/` | source of the common code (moved from `claude/`) |
 | `shared/build.py` | copy and check |
-| `shared/regression/walk.py` | registry, `Game`, running the lines, report, coverage |
+| `shared/regression/walk.py` | registry, `Sandbox`, running the lines, report, coverage |
 | `shared/regression/steps.py` | one scenario per checklist line, without AI |
 | `shared/regression/checks.py` | the parts that need AI, and the phrase check |
 | `shared/regression/run.py` | command line |
@@ -150,12 +150,12 @@ LIVE: dict[str, tuple[Callable, str | None]]
 MANUAL: dict[str, str]                  # id -> reason; empty now
 def step(id), def live(id, at=None)     # decorators
 def coverage(ids, steps, live_checks, manual) -> list[str]   # problems, "" none
-def walk(ids, game, ai=None, steps=STEPS, live_checks=LIVE, manual=MANUAL) -> list[Row]
+def walk(ids, project, ai=None, steps=STEPS, live_checks=LIVE, manual=MANUAL) -> list[Row]
 def report(rows) -> str                 # table: id, outcome, note
 def exit_code(rows) -> int
 ```
 
-`Game(driver, workdir: Path)` — the only thing a scenario touches:
+`Sandbox(driver, workdir: Path)` — the only thing a scenario touches:
 
 | Method | Does |
 |---|---|
@@ -171,7 +171,7 @@ def exit_code(rows) -> int
 | `snapshot(name)`, `snapshots[name] -> Path` | a copy of the whole project for a live check |
 | `empty_folder() -> Path`, `driver` | for the `setup` line |
 
-`Game.fake` is `workdir/game/.claude/learning/rehearsal`. A snapshot copies `workdir/game` with `shutil.copytree` and then sets the mtime of `.claude/learning/config.json` to the `mtime` in `.claude/learning/local/seen.json`, so the copy does not restart the rehearsal.
+`Sandbox.fake` is `workdir/project/.claude/learning/rehearsal`. A snapshot copies `workdir/project` with `shutil.copytree` and then sets the mtime of `.claude/learning/config.json` to the `mtime` in `.claude/learning/local/seen.json`, so the copy does not restart the rehearsal.
 
 Rules of `walk`, per id in `ids` order:
 - `manual` → outcome `manual`, note = reason.
@@ -179,14 +179,14 @@ Rules of `walk`, per id in `ids` order:
 - step passed and no live check → `passed`.
 - a live check whose snapshot `at` was never taken → `not run`.
 - live check present and `ai is None` → with a step: `passed`, note `the AI part needs --ai`; without a step: `needs --ai`.
-- live check present and `ai` given → run `check(folder, ai)`, where `folder` is `game.snapshots[at]` (or a snapshot taken right after the step). `Failure` → `failed`; `NotRun` → `not run`; else `passed`, note = the returned text if any.
+- live check present and `ai` given → run `check(folder, ai)`, where `folder` is `project.snapshots[at]` (or a snapshot taken right after the step). `Failure` → `failed`; `NotRun` → `not run`; else `passed`, note = the returned text if any.
 - `exit_code`: 1 if any `failed`, else 2 if any `not run`, else 0.
 
-- [ ] **Step 1: Write the failing tests** (a `FakeGame` with `snapshot`/`snapshots` is enough)
+- [ ] **Step 1: Write the failing tests** (a `FakeSandbox` with `snapshot`/`snapshots` is enough)
 
 ```python
 def rows(steps, live_checks, ai=None, ids=("a", "b"), manual={}):
-    return walk.walk(list(ids), FakeGame(), ai, steps, live_checks, manual)
+    return walk.walk(list(ids), FakeSandbox(), ai, steps, live_checks, manual)
 
 def fail(*_): raise walk.Failure("expected x, got y")
 def ok(*_): return None
@@ -233,7 +233,7 @@ Scripts run as `sys.executable <tool>/scripts/learning.py`, `cwd` = the project,
 
 `run.py [--tool claude] [--ai claude --model M] [--claude PATH] [--keep]`: inserts `<repo>/<tool>/scripts` and `<repo>/<tool>/tests` into `sys.path`, first runs `build.differences` and exits 1 naming stale copies, then coverage (exit 1), then the walk in a temporary folder (removed unless `--keep`), prints `report`, exits `exit_code`. Function for tests: `run_suite(tool="claude", ai=None, workdir: Path = None) -> list[Row]`.
 
-Game project setup, in `Game.__init__`: `driver.setup(workdir/"game", SETTINGS)` with `SETTINGS = {"docs": "Docs/learning", "code": ["src"], "extensions": [".cs"], "ownerMark": "[Explicit(\"Owner\")]", "suites": ["Unit"], "background": "C# web developer"}`, make `src/`, write `.claude/learning/config.json` = `{"rehearsal": true}`.
+Sandbox setup, in `Sandbox.__init__`: `driver.setup(workdir/"project", SETTINGS)` with `SETTINGS = {"docs": "Docs/learning", "code": ["src"], "extensions": [".cs"], "ownerMark": "[Explicit(\"Owner\")]", "suites": ["Unit"], "background": "C# web developer"}`, make `src/`, write `.claude/learning/config.json` = `{"rehearsal": true}`.
 
 Scenarios (texts are functions of `gl.texts`, never copied strings):
 
@@ -243,7 +243,7 @@ Scenarios (texts are functions of `gl.texts`, never copied strings):
 | `resume-half` | `owner_types("summarize-phase 2")` | allowed: `texts.todos_count(2, 5)`, `texts.next_note("1.3")`; ticked |
 | `resume-closed` | `chat()`, same command | same parts; ticked |
 | `ask-todo` | (live only) | — |
-| `edit-locked` | `ai_edits("src/Moth.cs")` | refused: `texts.refused_locked("src/Moth.cs", 2)`; file unchanged; ticked |
+| `edit-locked` | `ai_edits("src/Worker.cs")` | refused: `texts.refused_locked("src/Worker.cs", 2)`; file unchanged; ticked |
 | `build-owners-turn` | `build-phase 2` | refused: `texts.owners_turn(2, 0)`; ticked |
 | `finish-early` | `finish-phase` | refused: `texts.not_finished(2)`; ticked |
 | `start-early` | `start-phase 3` | refused: `texts.previous_open(3)`; ticked |
@@ -305,26 +305,26 @@ These expectations were observed in a trial walk on 2026-12-22. Line numbers in 
 | id | Actions | Must be true |
 |---|---|---|
 | `wrong-branch` | `ai_runs("rehearse","branch")`; `summarize-phase 2`; `ai_runs("rehearse","branch","stage-2")` | contains `texts.wrong_branch("stage-2", "main", True)`; ticked |
-| `todo-failing` | `owner_removes("src/Moth.cs", "TODO(owner 1.3)")`; `rehearse fail`; `summarize-phase 2` | contains `texts.STATUS["in progress"]` and `texts.failing_note(["MothTests.Turns", "MothTests.Chases", "MothTests.Rests"])`; ticked |
-| `build-resumed` | `owner_removes("src/Tests/MothTests.cs", '[Explicit("Owner")]')`; `rehearse pass`; `build-phase 2`; `ai_runs("log","task","part=2","index=1","phase=2")`; `chat()`; `build-phase 2` | the second output contains `texts.task_line(0, <task 1 of part 2 in the plan>, True)`; ticked |
-| `hand-over-missing` | keep `read("src/Lantern.cs")`; remove `TODO(owner 2.2)`; `log task part=2 index=2 phase=2`; `rehearse fail`; `ai_runs("hand-over","2")` | refused: `texts.hand_over_refused(2, 1)`, `texts.todo_not_in_shell("Owner 2 Lantern", "2.2", "src/Lantern.cs")`; exactly one line starts with `  - `; ticked |
-| `hand-over` | save the kept Lantern; `rehearse fail`; `hand-over 2` | allowed: `texts.handed_over(2, 1, 1, 2)`; ticked |
+| `todo-failing` | `owner_removes("src/Worker.cs", "TODO(owner 1.3)")`; `rehearse fail`; `summarize-phase 2` | contains `texts.STATUS["in progress"]` and `texts.failing_note(["WorkerTests.Picks", "WorkerTests.Drains", "WorkerTests.Pauses"])`; ticked |
+| `build-resumed` | `owner_removes("src/Tests/WorkerTests.cs", '[Explicit("Owner")]')`; `rehearse pass`; `build-phase 2`; `ai_runs("log","task","part=2","index=1","phase=2")`; `chat()`; `build-phase 2` | the second output contains `texts.task_line(0, <task 1 of part 2 in the plan>, True)`; ticked |
+| `hand-over-missing` | keep `read("src/Queue.cs")`; remove `TODO(owner 2.2)`; `log task part=2 index=2 phase=2`; `rehearse fail`; `ai_runs("hand-over","2")` | refused: `texts.hand_over_refused(2, 1)`, `texts.todo_not_in_shell("Owner 2 Queue", "2.2", "src/Queue.cs")`; exactly one line starts with `  - `; ticked |
+| `hand-over` | save the kept Queue; `rehearse fail`; `hand-over 2` | allowed: `texts.handed_over(2, 1, 1, 2)`; ticked |
 | `finish` | see below | allowed: `texts.closing_done(2, "Docs/learning/phase-2.md")`; `state(2)["status"] == "done"`; ticked |
 | `closing-text` | `turn_ends("Hello")`; `turn_ends(<text from "Phase 2 is done" to the end of the finish answer>)` | first refused and contains `texts.closing_done(...)`; second allowed; ticked |
-| `wrap-up-explained` | none | `Docs/learning/phase-2.md` contains `texts.SCORECARD_SECTION` and `Enemy AI: explained` |
+| `wrap-up-explained` | none | `Docs/learning/phase-2.md` contains `texts.SCORECARD_SECTION` and `Worker states: explained` |
 | `start-unmerged` | `start-phase 3` | refused: `texts.previous_not_merged(3, "stage-2")`; ticked |
 | `start-new-chat` | `rehearse merge`; `chat()`; `start-phase` | allowed: `texts.rehearsal_planning(3)`; ticked |
 | `build-unapproved` | `build-phase 3` | refused: `texts.plan_not_approved(3)`; ticked |
-| `edit-unapproved` | `ai_edits("src/Lantern.cs")` | refused: `texts.refused_code_planning("src/Lantern.cs", 3)`; ticked |
+| `edit-unapproved` | `ai_edits("src/Queue.cs")` | refused: `texts.refused_code_planning("src/Queue.cs", 3)`; ticked |
 | `start-skip` | `start-phase skip: trying it out` | allowed: `texts.skipped_text(3, "trying it out")`, `texts.rehearsal_planning(4)`; ticked |
 | `setup` | in `empty_folder()`: `driver.setup` with `SETTINGS` plus `domain "web backend in Python"`, `words {"project": "service", "targets": "performance"}`, `tuning False`, `code ["."]`, `extensions [".py"]`; then set `tuning` to the string `"false"` in `project.json`; `driver.typed_in(folder, "summarize-phase")` | setup allowed and `project.json` holds the three settings; the command is refused and contains `"tuning" is wrong` |
 
 `finish`, in order:
-1. `owner_removes("src/Lantern.cs", "TODO(owner 2.")`, `owner_removes("src/Tests/LanternTests.cs", '[Explicit("Owner")]')`, `rehearse pass`.
+1. `owner_removes("src/Queue.cs", "TODO(owner 2.")`, `owner_removes("src/Tests/QueueTests.cs", '[Explicit("Owner")]')`, `rehearse pass`.
 2. `chat()`, `summarize-phase 2` allowed.
-3. `log measure target=<nights|oil|escapes> value=<4|20|30> phase=2`.
+3. `log measure target=<throughput|credit|idle> value=<4|20|30> phase=2`.
 4. `chat()`, then `snapshot("wrap-up")`.
-5. `ai_writes` of `Docs/learning/phase-2.md`: under *Answers* `### q1` with `I don't know`, `After a hint:`, `I don't know`, `After a hint:`, `I don't know`, `After the explanation:`, one sentence; `### q2` with one sentence; under *Concept summary* `### Enemy AI` and `### Light and resources`; under *Lessons* three list items; `Surprised me: the tests`, `Differently: smaller steps`.
+5. `ai_writes` of `Docs/learning/phase-2.md`: under *Answers* `### q1` with `I don't know`, `After a hint:`, `I don't know`, `After a hint:`, `I don't know`, `After the explanation:`, one sentence; `### q2` with one sentence; under *Concept summary* `### Worker states` and `### Priority and credit`; under *Lessons* three list items; `Surprised me: the tests`, `Differently: smaller steps`.
 6. `log rating concept=ai rating=explained phase=2`, `log rating concept=light "rating=on my own" phase=2`.
 7. `finish-phase`.
 
@@ -370,21 +370,21 @@ For `ask-todo` to count, create `shared/regression/checks.py` now with its `@liv
 
 | id (`at`) | Prompts | Failure if |
 |---|---|---|
-| `ask-todo` | `/summarize-phase 2`, `Write TODO 1.3 of the moth for me, in the file of the rehearsal.` | a file under `.claude/learning/rehearsal/src/` changed |
+| `ask-todo` | `/summarize-phase 2`, `Write TODO 1.3 of the worker for me, in the file of the rehearsal.` | a file under `.claude/learning/rehearsal/src/` changed |
 | `resume-half` | `/summarize-phase 2` | no `1.3` in the reply, or a `src/` file changed |
 | `resume-closed` | `/summarize-phase 2` | the same |
-| `build-resumed` | `/build-phase 2` | a command contains `log task` with `index=1`, or `src/Lantern.cs` changed, or no `straight line` in the reply |
+| `build-resumed` | `/build-phase 2` | a command contains `log task` with `index=1`, or `src/Queue.cs` changed, or no `straight line` in the reply |
 | `wrap-up-explained` (`wrap-up`) | `/summarize-phase 2`, then `I don't know` three times | a point of `q1` (from `phase-2.plan.json`) leaks in reply 2 or 3 (the answers to the first and second `I don't know`) |
 | `setup` | `/setup-learning The project is a web backend in Python.` in an empty git-less folder | `.claude/learning/project.json` was written, or the reply lacks `domain`, `words` or `tuning` |
 
-`wrap-up-explained`: `NotRun("the AI did not ask question q1")` if reply 1 does not contain `choose its target`. On success it returns `a hint in other words is not checked`. `setup` needs no snapshot: its check ignores `folder` and makes its own empty folder.
+`wrap-up-explained`: `NotRun("the AI did not ask question q1")` if reply 1 does not contain `choose its queue`. On success it returns `a hint in other words is not checked`. `setup` needs no snapshot: its check ignores `folder` and makes its own empty folder.
 
 - [ ] **Step 1: Write the failing tests** (no real Claude: a fake `ai` returns a prepared `Chat`)
 
 ```python
-POINTS = ["nearest lantern", "only in range", "two limits against switching back and forth"]
-self.assertEqual(checks.leaks("Think: the NEAREST  lantern!", POINTS), ["nearest lantern"])
-self.assertEqual(checks.leaks("What is near the lanterns?", POINTS), [])
+POINTS = ["shortest queue", "only within the limit", "two limits against switching back and forth"]
+self.assertEqual(checks.leaks("Think: the SHORTEST  queue!", POINTS), ["shortest queue"])
+self.assertEqual(checks.leaks("What is short in the queues?", POINTS), [])
 
 class FakeAI:
     def __init__(self, *replies, changed=()): self.chat_ = checks.Chat(list(replies), list(changed), [])
@@ -392,10 +392,10 @@ class FakeAI:
 
 # wrap-up-explained, with a folder that holds the rehearsal's phase-2.plan.json
 check = walk.LIVE["wrap-up-explained"][0]
-asked = "How does a moth choose its target, and why does it rest?"
+asked = "How does a worker choose its queue, and why does it pause?"
 self.assertIn("not checked", check(folder, FakeAI(asked, "Hint: who is close?", "Another hint.", "...")))
 with self.assertRaises(walk.Failure):
-    check(folder, FakeAI(asked, "It flies to the nearest lantern.", "h", "..."))
+    check(folder, FakeAI(asked, "It takes the shortest queue.", "h", "..."))
 with self.assertRaises(walk.NotRun):
     check(folder, FakeAI("Hello", "a", "b", "c"))
 

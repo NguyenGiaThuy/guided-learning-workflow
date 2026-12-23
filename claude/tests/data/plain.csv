@@ -1,4 +1,4 @@
-MothTests.Turns,pass
-MothTests.FliesToLight,PASS
+WorkerTests.Picks,pass
+WorkerTests.FliesToLight,PASS
 
-MothTests.Dies,fail
+WorkerTests.Stops,fail

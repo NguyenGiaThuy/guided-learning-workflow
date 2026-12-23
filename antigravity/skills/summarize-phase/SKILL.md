@@ -17,7 +17,7 @@ Begin your answer with it, before you use any tool: in a code block, unchanged, 
 - **Done**: offer to go over any concept again.
 - **Otherwise**: go on with the first open step: build, tune, wrap-up. One chat is for one owner script, for the tuning or for the wrap-up. When that is complete, stop: ask the owner to open a new chat and type `/summarize-phase N`.
 
-Read the whole `phase-N.md` and `phase-N.plan.json` first. Both are in the folder `docs` of `.claude/learning/project.json`. The code and the git history tell the rest, other chats do not. Save everything as soon as it happens: the chat may be closed at any time. Do not edit `phase-N.json` or the plan. Before the chat ends, add decisions, surprises and what went wrong to *Notes for later* in `phase-N.md`. Notes go there and not into `log note`, which is shown nowhere. Talk to the owner in the terms of the field: read `domain` and `words` of `.claude/learning/project.json`, and use them for examples, hints and names.
+Read the whole `phase-N.md` and `phase-N.plan.json` first. Both are in the folder `docs` of `.guided-learning/project.json`. The code and the git history tell the rest, other chats do not. Save everything as soon as it happens: the chat may be closed at any time. Do not edit `phase-N.json` or the plan. Before the chat ends, add decisions, surprises and what went wrong to *Notes for later* in `phase-N.md`. Notes go there and not into `log note`, which is shown nowhere. Talk to the owner in the terms of the field: read `domain` and `words` of `.guided-learning/project.json`, and use them for examples, hints and names.
 
 Records go through [learning.py](../../scripts/learning.py) (run with `python`, or `python3` / `py -3`), adding `phase=N` to each. The owner's words never stand in the command itself: the shell would change them. Write `-` for that field and pipe the text on stdin.
 
@@ -37,7 +37,7 @@ If the plan has no targets, there is no tuning: go from the build to the wrap-up
 - Say which setting influences which target. Never say or change a value.
 - For each tweak ask for the change and the prediction before the run. Then record it:
   - `predicted`: where the owner expects the measured value of the target to go: `up`, `down` or `none`.
-  - `before`, `after`: that measured value, before and after the change. Never the value of the setting. Example: "Moth.speed 3 to 4" made the wins go from 35 to 45, so before=35 and after=45.
+  - `before`, `after`: that measured value, before and after the change. Never the value of the setting. Example: "Worker.speed 3 to 4" made the jobs per minute go from 35 to 45, so before=35 and after=45.
 - Pass `change=-` on stdin (PowerShell: `@' ... '@ | python "<path>" log tweak ...`; bash: `python "<path>" log tweak ... <<'END'`):
   `python "<path to learning.py>" log tweak change=- predicted=<up|down|none> target=<id> before=<number> after=<number> phase=N <<'END'`
 - Record what was measured: `log measure target=<id> value=<number>`

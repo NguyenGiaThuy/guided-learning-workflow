@@ -70,7 +70,7 @@ class StartTests(Base):
 
     def test_blocked_while_previous_is_open(self):
         proj = self.make({1: {"state": {"status": "build", "turn": "owner", "part": 0}, "plan": full_plan(1)}},
-                         files={"src/Moth.cs": shell(["1.2"])})
+                         files={"src/Worker.cs": shell(["1.2"])})
         text = self.refused("start", "2")
         items = state.compute(proj, 1).open_items
         self.assertGreater(len(items), 5)
@@ -93,7 +93,7 @@ class StartTests(Base):
 
     def test_skip_carries_open_items(self):
         proj = self.make({1: {"state": {"status": "build", "turn": "owner", "part": 0}, "plan": full_plan(1)}},
-                         files={"src/Moth.cs": shell(["1.2"])})
+                         files={"src/Worker.cs": shell(["1.2"])})
         items = state.compute(proj, 1).open_items
         text = self.accepted("start", "2   Skip: no time: really")
         self.assertEqual((self.data(1)["status"], self.data(1)["skip"]), ("skipped", "no time: really"))
@@ -122,18 +122,18 @@ class StartTests(Base):
         self.accepted("start", "2")
 
     def test_done_previous_carries_weak_concepts_and_differently(self):
-        log = [{"kind": "rating", "concept": "ai", "rating": "with help"}]
+        log = [{"kind": "rating", "concept": "states", "rating": "with help"}]
         self.make({1: {"state": {"status": "done", "log": log}, "plan": full_plan(1), "md": FULL_MD}})
         self.accepted("start", "2")
         self.assertEqual(self.data(2)["carried"],
-                         [texts.carried_concept("Enemy AI"), texts.carried_differently("start smaller")])
+                         [texts.carried_concept("Worker states"), texts.carried_differently("start smaller")])
 
     def test_done_previous_carries_explained_concepts_too(self):
-        log = [{"kind": "rating", "concept": "ai", "rating": "explained"}]
+        log = [{"kind": "rating", "concept": "states", "rating": "explained"}]
         self.make({1: {"state": {"status": "done", "log": log}, "plan": full_plan(1), "md": FULL_MD}})
         self.accepted("start", "2")
         self.assertEqual(self.data(2)["carried"],
-                         [texts.carried_concept("Enemy AI"), texts.carried_differently("start smaller")])
+                         [texts.carried_concept("Worker states"), texts.carried_differently("start smaller")])
 
     def test_creates_the_three_files(self):
         proj = self.make()
@@ -173,7 +173,7 @@ class StartTests(Base):
     def test_a_skipped_phase_can_be_planned_again(self):
         self.make({1: {"state": {"status": "skipped", "skip": "x", "turn": "owner", "part": 1, "planHash": "h",
                                  "reached": "tune", "workHash": "w",
-                                 "locked": ["src/Moth.cs"], "handed": {"1": {}}, "branch": "b", "carried": ["old"],
+                                 "locked": ["src/Worker.cs"], "handed": {"1": {}}, "branch": "b", "carried": ["old"],
                                  "log": [{"kind": "note"}]}}})
         self.accepted("start", "1")
         self.assertEqual(self.data(1), {"status": "planning", "carried": ["old"], "log": [{"kind": "note"}]})
@@ -185,7 +185,7 @@ class StartTests(Base):
 
     def test_rehearsal_works_on_the_fake_project(self):
         root = helpers.make_project(self.tmp)
-        helpers.make_project(root / ".claude" / "learning" / "rehearsal")
+        helpers.make_project(root / ".guided-learning" / "rehearsal")
         helpers.set_switch(root, '{"rehearsal": true}')
         self.project = project.find(root)
         self.accepted("start", "1")
@@ -241,7 +241,7 @@ class GitBase(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
     def make(self, phases=None, files=None):
-        root = helpers.make_project(self.tmp / "game", phases=phases, files=files)
+        root = helpers.make_project(self.tmp / "project", phases=phases, files=files)
         if not helpers.git_init(root):
             self.skipTest("git is not available")
         self.project = project.find(root)
@@ -303,11 +303,11 @@ class UncommittedTests(GitBase):
 class OtherBranchTests(GitBase):
     """An open phase while its files are not on the branch that is checked out."""
 
-    SHELLS = {"src/Moth.cs": shell(["1.1", "1.2"]), "src/Lamp.cs": shell(["2.1"]), "src/Keeper.cs": shell(["3.1"])}
+    SHELLS = {"src/Worker.cs": shell(["1.1", "1.2"]), "src/Cache.cs": shell(["2.1"]), "src/Importer.cs": shell(["3.1"])}
     WRONG = texts.wrong_branch("stage-2", "main")
 
     def record(self):
-        return store.read(self.project.root / ".claude" / "learning" / "local" / "open.json")
+        return store.read(self.project.root / ".guided-learning" / "local" / "open.json")
 
     def entry(self, branch="stage-2", locked=(), built=True):
         return {"2": {"branch": branch, "locked": list(locked), "built": built}}
@@ -348,7 +348,7 @@ class OtherBranchTests(GitBase):
         self.git("switch", "-q", "-c", "other")
         self.accepted("build", "2")
         self.assertEqual(self.record(), self.entry("other"))
-        self.project.update_state(2, lambda d: d.update(turn="owner", locked=["src/Moth.cs"]))
+        self.project.update_state(2, lambda d: d.update(turn="owner", locked=["src/Worker.cs"]))
         self.accepted("start", "3 skip: later")
         self.assertEqual(self.record(), {})
         self.accepted("start", "2")   # planned again
@@ -356,7 +356,7 @@ class OtherBranchTests(GitBase):
 
     def test_the_hand_over_notes_the_locks_and_finish_keeps_the_branch(self):
         self.away()
-        self.assertEqual(self.record(), self.entry(locked=["src/Moth.cs", "src/Lamp.cs", "src/Keeper.cs"]))
+        self.assertEqual(self.record(), self.entry(locked=["src/Worker.cs", "src/Cache.cs", "src/Importer.cs"]))
         self.git("switch", "-q", "stage-2")
         for name in self.SHELLS:
             (self.project.root / name).write_bytes(b"class X {}\n")
@@ -429,7 +429,7 @@ class OtherBranchTests(GitBase):
         as_before = texts.no_phase(2, [1])
         with mock.patch.object(state, "_git", return_value=None):
             self.assertIn(as_before, self.refused("summarize", "2"))
-        local = self.project.root / ".claude" / "learning" / "local" / "open.json"
+        local = self.project.root / ".guided-learning" / "local" / "open.json"
         for raw in (b"{", b"[]", b'{"2": 5, "x": {}}', b'{"2": {"branch": 5, "locked": 7}}'):
             local.write_bytes(raw)
             self.assertIn(as_before, self.refused("summarize", "2"), raw)
@@ -440,7 +440,7 @@ class OtherBranchTests(GitBase):
 
     def test_a_damaged_record_is_replaced(self):
         self.planned()
-        local = self.project.root / ".claude" / "learning" / "local"
+        local = self.project.root / ".guided-learning" / "local"
         local.mkdir(parents=True, exist_ok=True)
         (local / "open.json").write_bytes(b"{")
         self.accepted("approve", "2")
@@ -456,8 +456,8 @@ class OtherBranchTests(GitBase):
         self.away()
         fake = project.Project(self.project.rehearsal_folder, self.project.settings)
         fake.note_open(2, {"status": "build", "branch": "stage-2", "turn": "ai"})
-        self.assertFalse((fake.root / ".claude" / "learning" / "local").exists())
-        helpers.write_json(fake.root / ".claude" / "learning" / "local" / "open.json", self.entry())
+        self.assertFalse((fake.root / ".guided-learning" / "local").exists())
+        helpers.write_json(fake.root / ".guided-learning" / "local" / "open.json", self.entry())
         self.assertEqual(fake.open_phases(), {})
 
 
@@ -522,7 +522,7 @@ class ApproveTests(Base):
         p = full_plan()
         p["targets"][0]["measure"] = " "
         self.make({2: {"state": {"status": "planning"}, "plan": p}}, settings={"tuning": False})
-        self.assertEqual(plan.plan_gaps(self.project, 2), [texts.gap_target("wins", "measure")])
+        self.assertEqual(plan.plan_gaps(self.project, 2), [texts.gap_target("jobs", "measure")])
 
     def test_planning_text_without_targets(self):
         self.make(settings={"tuning": False})
@@ -536,10 +536,10 @@ class ApproveTests(Base):
         p["scripts"][1].pop("tests")
         p["targets"][0].pop("min")
         p["targets"][0].pop("max")
-        p["concepts"].append({"id": "light", "name": "Light"})
+        p["concepts"].append({"id": "priority", "name": "Priority"})
         text = self.gaps(p)
-        for item in (texts.gap_script("Owner 1 Moth", "tests"), texts.gap_script("Owner 2 Lamp", "tests"),
-                     texts.gap_target_range("wins"), texts.gap_question("Light")):
+        for item in (texts.gap_script("Owner 1 Worker", "tests"), texts.gap_script("Owner 2 Cache", "tests"),
+                     texts.gap_target_range("jobs"), texts.gap_question("Priority")):
             self.assertIn(item, text)
         self.assertTrue(text.endswith(texts.next_line("start-phase", 2)))
         p["concepts"] = []
@@ -561,61 +561,61 @@ class ApproveTests(Base):
 
         s, t, q = "scripts", "targets", "questions"
         cases = [
-            (lambda p: p[s][0].update(path=""), texts.gap_script("Owner 1 Moth", "path")),
-            (lambda p: p[s][0].update(concept=""), texts.gap_script("Owner 1 Moth", "concept")),
-            (lambda p: p[s][0].update(todos=[]), texts.gap_script("Owner 1 Moth", "todos")),
-            (lambda p: p[s][0].update(tests="MothTests.Turns"), texts.gap_script("Owner 1 Moth", "tests")),
-            (lambda p: p[s][0].update(concept="sound"), texts.gap_unknown_concept("Owner 1 Moth", "sound")),
-            (lambda p: p["parts"][0].update(scripts=[1, 2]), texts.gap_parts("Owner 3 Keeper", 0)),
+            (lambda p: p[s][0].update(path=""), texts.gap_script("Owner 1 Worker", "path")),
+            (lambda p: p[s][0].update(concept=""), texts.gap_script("Owner 1 Worker", "concept")),
+            (lambda p: p[s][0].update(todos=[]), texts.gap_script("Owner 1 Worker", "todos")),
+            (lambda p: p[s][0].update(tests="WorkerTests.Picks"), texts.gap_script("Owner 1 Worker", "tests")),
+            (lambda p: p[s][0].update(concept="sound"), texts.gap_unknown_concept("Owner 1 Worker", "sound")),
+            (lambda p: p["parts"][0].update(scripts=[1, 2]), texts.gap_parts("Owner 3 Importer", 0)),
             (lambda p: p["parts"].append({"name": "B", "tasks": ["x"], "scripts": [3]}),
-             texts.gap_parts("Owner 3 Keeper", 2)),
+             texts.gap_parts("Owner 3 Importer", 2)),
             (lambda p: p["parts"][0].update(scripts=[1, 2, 3, 9]), texts.gap_part_script("Part 1", 9)),
             (lambda p: p["parts"][0].update(tasks=[]), texts.gap_part_tasks("Part 1")),
             (lambda p: p.update(parts=[]), texts.GAP_NO_PART),
             (lambda p: p[s][1].update(id=1), texts.gap_duplicate("scripts", 1)),
-            (lambda p: p["concepts"].append({"id": "ai", "name": "B"}), texts.gap_duplicate("concepts", "ai")),
+            (lambda p: p["concepts"].append({"id": "states", "name": "B"}), texts.gap_duplicate("concepts", "states")),
             (lambda p: p[q].append(dict(p[q][0])), texts.gap_duplicate("questions", "q1")),
-            (lambda p: p[t].append(dict(p[t][0])), texts.gap_duplicate("targets", "wins")),
-            (lambda p: p[s][0].update(todos=["1.1", "2.2"]), texts.gap_todo("Owner 1 Moth", "2.2")),
-            (lambda p: p[s][0].update(todos=["1.1", "1.x"]), texts.gap_todo("Owner 1 Moth", "1.x")),
+            (lambda p: p[t].append(dict(p[t][0])), texts.gap_duplicate("targets", "jobs")),
+            (lambda p: p[s][0].update(todos=["1.1", "2.2"]), texts.gap_todo("Owner 1 Worker", "2.2")),
+            (lambda p: p[s][0].update(todos=["1.1", "1.x"]), texts.gap_todo("Owner 1 Worker", "1.x")),
             (lambda p: p[s][0].update(todos=["1.1", "1.1"]), texts.gap_duplicate("TODOs", "1.1")),
             (lambda p: p.update(targets=[]), texts.gap_no_target(texts.DEFAULT_WORDS)),
-            (lambda p: p[t][0].update(measure=" "), texts.gap_target("wins", "measure")),
-            (lambda p: p[t][0].update(settings=[]), texts.gap_target("wins", "settings")),
-            (lambda p: p[t][0].update(min="40"), texts.gap_target_range("wins")),
-            (lambda p: p[t][0].update(min=True), texts.gap_target_range("wins")),
-            (lambda p: p[t][0].update(min=70), texts.gap_target_range("wins")),
-            (lambda p: p.update(questions=[]), texts.gap_question("Enemy AI")),
+            (lambda p: p[t][0].update(measure=" "), texts.gap_target("jobs", "measure")),
+            (lambda p: p[t][0].update(settings=[]), texts.gap_target("jobs", "settings")),
+            (lambda p: p[t][0].update(min="40"), texts.gap_target_range("jobs")),
+            (lambda p: p[t][0].update(min=True), texts.gap_target_range("jobs")),
+            (lambda p: p[t][0].update(min=70), texts.gap_target_range("jobs")),
+            (lambda p: p.update(questions=[]), texts.gap_question("Worker states")),
             (lambda p: p[q][0].update(points=[]), texts.gap_points("q1")),
             (lambda p: p.update(scripts={"a": 1}), texts.gap_list("scripts")),
-            (lambda p: p.update(concepts=["ai"]), texts.gap_list("concepts")),
-            (lambda p: p["parts"][0].update(scripts=1), texts.gap_parts("Owner 1 Moth", 0)),
+            (lambda p: p.update(concepts=["states"]), texts.gap_list("concepts")),
+            (lambda p: p["parts"][0].update(scripts=1), texts.gap_parts("Owner 1 Worker", 0)),
             (lambda p: p[s][0].pop("id"), texts.gap_id("scripts")),
-            (lambda p: p[s][0].update(id="moth", todos=["moth.1"]), texts.gap_script_id("moth")),
+            (lambda p: p[s][0].update(id="worker", todos=["worker.1"]), texts.gap_script_id("worker")),
             (lambda p: p[s][0].update(id=True, todos=["True.1"]), texts.gap_script_id("True")),
-            (lambda p: p[s][0].update(todos=[1.1]), texts.gap_script("Owner 1 Moth", "todos")),
-            (lambda p: p[s][0].update(tests=[None]), texts.gap_script("Owner 1 Moth", "tests")),
-            (lambda p: p[s][0].update(tests=["MothTests.Turns", " "]), texts.gap_script("Owner 1 Moth", "tests")),
+            (lambda p: p[s][0].update(todos=[1.1]), texts.gap_script("Owner 1 Worker", "todos")),
+            (lambda p: p[s][0].update(tests=[None]), texts.gap_script("Owner 1 Worker", "tests")),
+            (lambda p: p[s][0].update(tests=["WorkerTests.Picks", " "]), texts.gap_script("Owner 1 Worker", "tests")),
             (lambda p: p["parts"][0].update(tasks=[None]), texts.gap_part_tasks("Part 1")),
             (lambda p: p["parts"][0].update(scripts=None), texts.gap_part_scripts("Part 1")),
             (lambda p: p["parts"].append({"name": "B", "tasks": ["x"], "scripts": None}),
              texts.gap_part_scripts("Part 2 (B)")),
             (lambda p: p["parts"][0].update(scripts=[1, 2, 3, None]), texts.gap_part_script("Part 1", None)),
-            (lambda p: p[t][0].update(settings=[5]), texts.gap_target("wins", "settings")),
+            (lambda p: p[t][0].update(settings=[5]), texts.gap_target("jobs", "settings")),
             (lambda p: p[q][0].update(points=[""]), texts.gap_points("q1")),
-            (lambda p: p["concepts"][0].update(name=" "), texts.gap_concept_name("ai")),
-        ] + [(lambda p, path=path: p[s][0].update(path=path), texts.gap_script_path("Owner 1 Moth", path, ["src"], [".cs"]))
-             for path in ("Assets/Moth.cs", "C:/game/src/Moth.cs", "C:Moth.cs", "/src/Moth.cs", "\\src\\Moth.cs",
-                          "src/../src/Moth.cs", "src\\..\\src\\Moth.cs", "src/Moth.txt", "src/Moth", "src",
-                          str(self.tmp / "src" / "Moth.cs"))] + [
-            (lambda p: p["concepts"][0].pop("name"), texts.gap_concept_name("ai")),
+            (lambda p: p["concepts"][0].update(name=" "), texts.gap_concept_name("states")),
+        ] + [(lambda p, path=path: p[s][0].update(path=path), texts.gap_script_path("Owner 1 Worker", path, ["src"], [".cs"]))
+             for path in ("Assets/Worker.cs", "C:/project/src/Worker.cs", "C:Worker.cs", "/src/Worker.cs", "\\src\\Worker.cs",
+                          "src/../src/Worker.cs", "src\\..\\src\\Worker.cs", "src/Worker.txt", "src/Worker", "src",
+                          str(self.tmp / "src" / "Worker.cs"))] + [
+            (lambda p: p["concepts"][0].pop("name"), texts.gap_concept_name("states")),
         ]
         for fn, item in cases:
             self.assertIn(item, change(fn))
 
     def test_paths_in_a_code_folder_are_fine(self):
         p = full_plan()
-        p["scripts"][0]["path"] = "src/Enemies/Moth.CS"
+        p["scripts"][0]["path"] = "src/Workers/Worker.CS"
         p["scripts"][1]["path"] = "src/La..mp.cs"
         self.planning(p)
         self.accepted("approve", "2")
@@ -687,7 +687,7 @@ class ApproveTests(Base):
                   settings={"tuning": False})
         self.accepted("approve", "2")
         self.assertIs(self.data()["tuning"], False)
-        helpers.write_json(self.project.root / ".claude" / "learning" / "project.json",
+        helpers.write_json(self.project.root / ".guided-learning" / "project.json",
                            dict(helpers.PROJECT_JSON, tuning=True))
         self.project = project.find(self.project.root)
         changed = dict(full_plan(), targets=[])
@@ -695,29 +695,29 @@ class ApproveTests(Base):
         self.put_plan(changed)
         self.accepted("approve", "2 change: a better question")
 
-    HANDED = {"1": {"name": "Moth", "path": "src/Moth.cs", "todos": ["1.1", "1.2"]},
-              "2": {"name": "Lamp", "path": "src/Lamp.cs", "todos": ["2.1"]}}
+    HANDED = {"1": {"name": "Worker", "path": "src/Worker.cs", "todos": ["1.1", "1.2"]},
+              "2": {"name": "Cache", "path": "src/Cache.cs", "todos": ["2.1"]}}
 
     def test_a_change_of_a_part_that_is_handed_over_is_refused(self):
-        bat = helpers.script(4, "Bat", ["4.1"], ["BatTests.Flies"])
+        mailer = helpers.script(4, "Mailer", ["4.1"], ["MailerTests.Sends"])
 
-        def add_bat(p, part):
-            p["scripts"].append(bat)
+        def add_mailer(p, part):
+            p["scripts"].append(mailer)
             p["parts"][part]["scripts"].append(4)
 
         def drop_lamp(p):
             p["scripts"].pop(1)
             p["parts"][0]["scripts"].remove(2)
 
-        cases = [(lambda p: add_bat(p, 0), texts.handed_added("Owner 4 Bat")),
-                 (drop_lamp, texts.handed_removed("Owner 2 Lamp")),
-                 (lambda p: p["scripts"][0]["todos"].append("1.3"), texts.handed_todo_added("Owner 1 Moth", "1.3")),
-                 (lambda p: p["scripts"][0]["todos"].remove("1.1"), texts.handed_todo_removed("Owner 1 Moth", "1.1")),
-                 (lambda p: p["scripts"][1].update(path="src/Light.cs"),
-                  texts.handed_path("Owner 2 Lamp", "src/Lamp.cs", "src/Light.cs")),
-                 (lambda p: p["parts"].reverse(), texts.handed_added("Owner 3 Keeper")),
+        cases = [(lambda p: add_mailer(p, 0), texts.handed_added("Owner 4 Mailer")),
+                 (drop_lamp, texts.handed_removed("Owner 2 Cache")),
+                 (lambda p: p["scripts"][0]["todos"].append("1.3"), texts.handed_todo_added("Owner 1 Worker", "1.3")),
+                 (lambda p: p["scripts"][0]["todos"].remove("1.1"), texts.handed_todo_removed("Owner 1 Worker", "1.1")),
+                 (lambda p: p["scripts"][1].update(path="src/Priority.cs"),
+                  texts.handed_path("Owner 2 Cache", "src/Cache.cs", "src/Priority.cs")),
+                 (lambda p: p["parts"].reverse(), texts.handed_added("Owner 3 Importer")),
                  (lambda p: p["parts"][0]["scripts"].append(p["parts"][1]["scripts"].pop()),
-                  texts.handed_added("Owner 3 Keeper"))]
+                  texts.handed_added("Owner 3 Importer"))]
         for stored in ({"turn": "owner", "part": 0}, {"turn": "ai", "part": 1}):
             for change, item in cases:
                 p = json.loads(json.dumps(full_plan(parts=TWO_PARTS)))
@@ -729,13 +729,13 @@ class ApproveTests(Base):
                 self.assertTrue(text.endswith(texts.next_line("approve-phase", 2)))
 
     def test_other_changes_and_those_of_a_later_part_are_accepted(self):
-        bat = helpers.script(4, "Bat", ["4.1"], ["BatTests.Flies"])
+        mailer = helpers.script(4, "Mailer", ["4.1"], ["MailerTests.Sends"])
         for change in (lambda p: p["targets"][0].update(max=70),
-                       lambda p: p["scripts"][0].update(name="Night moth", tests=["MothTests.Turns"]),
+                       lambda p: p["scripts"][0].update(name="Night worker", tests=["WorkerTests.Picks"]),
                        lambda p: p["scripts"][0]["todos"].reverse(),
                        lambda p: p["scripts"][2].update(path="src/Guard.cs", todos=["3.1", "3.2"]),
-                       lambda p: (p["scripts"].append(bat),
-                                  p["parts"].append({"name": "Bat", "tasks": ["Shell"], "scripts": [4]}))):
+                       lambda p: (p["scripts"].append(mailer),
+                                  p["parts"].append({"name": "Mailer", "tasks": ["Shell"], "scripts": [4]}))):
             p = json.loads(json.dumps(full_plan(parts=TWO_PARTS)))
             change(p)
             self.planning(p, {"status": "build", "planHash": "0" * 64, "handed": self.HANDED, "turn": "owner", "part": 0})
@@ -758,15 +758,15 @@ class ApproveTests(Base):
         return proj
 
     def save_again(self):
-        os.utime(str(self.tmp / "src" / "Moth.cs"), (helpers.FRESH - 1000,) * 2)
+        os.utime(str(self.tmp / "src" / "Worker.cs"), (helpers.FRESH - 1000,) * 2)
 
     def test_a_change_of_scripts_parts_or_tests_clears_reached(self):
-        bat = helpers.script(4, "Bat", ["4.1"], ["BatTests.Flies"])
-        for change in (lambda p: p["scripts"][0]["tests"].append("MothTests.Sleeps"),
+        mailer = helpers.script(4, "Mailer", ["4.1"], ["MailerTests.Sends"])
+        for change in (lambda p: p["scripts"][0]["tests"].append("WorkerTests.Sleeps"),
                        lambda p: p["scripts"][0]["tests"].pop(),
                        lambda p: p["parts"].append({"name": "Rest", "tasks": ["Sound"], "scripts": []}),
-                       lambda p: (p["scripts"].append(bat),
-                                  p["parts"].append({"name": "Bat", "tasks": ["Shell"], "scripts": [4]}))):
+                       lambda p: (p["scripts"].append(mailer),
+                                  p["parts"].append({"name": "Mailer", "tasks": ["Shell"], "scripts": [4]}))):
             proj = self.tuned()
             p = json.loads(json.dumps(full_plan()))
             change(p)
@@ -778,15 +778,15 @@ class ApproveTests(Base):
 
     def test_a_change_after_which_all_is_still_done_sets_reached_again(self):
         proj = self.tuned()
-        os.utime(str(self.tmp / "src" / "Moth.cs"), (1000,) * 2)   # the results are fresh
+        os.utime(str(self.tmp / "src" / "Worker.cs"), (1000,) * 2)   # the results are fresh
         p = full_plan()
-        p["scripts"][0].update(name="Night moth", tests=["MothTests.Turns"])
+        p["scripts"][0].update(name="Night worker", tests=["WorkerTests.Picks"])
         self.put_plan(p)
         self.accepted("approve", "2 change: one test less")
         self.assertEqual(self.data()["reached"], "tune")
         self.save_again()
         self.assertEqual(state.compute(proj, 2).status, "tune")
-        p["scripts"][0]["tests"].append("MothTests.Sleeps")
+        p["scripts"][0]["tests"].append("WorkerTests.Sleeps")
         self.put_plan(p)
         self.accepted("approve", "2 change: one more")
         self.assertNotIn("reached", self.data())
@@ -824,7 +824,7 @@ class ApproveTests(Base):
     def test_a_change_twice_compares_with_the_last_one(self):
         self.tuned()
         p = full_plan()
-        p["scripts"][0]["tests"].append("MothTests.Sleeps")
+        p["scripts"][0]["tests"].append("WorkerTests.Sleeps")
         self.put_plan(p)
         self.accepted("approve", "2 change: one more test")
         self.project.update_state(2, lambda d: d.update(reached="tune"))
@@ -914,11 +914,11 @@ class BuildTests(Base):
 
     def test_blocked_on_the_owners_turn(self):
         stored = {"turn": "owner", "part": 0,
-                  "results": {"Unit": suite_result({"LampTests.Glows": "failed"})}}
-        self.build(stored, files={"src/Moth.cs": shell(["1.2"]), "src/Lamp.cs": shell([])})
+                  "results": {"Unit": suite_result({"CacheTests.Stores": "failed"})}}
+        self.build(stored, files={"src/Worker.cs": shell(["1.2"]), "src/Cache.cs": shell([])})
         text = self.refused("build")
-        self.assertIn(texts.todos_left("Owner 1 Moth", 1), text)
-        self.assertIn(texts.tests_failing("Owner 2 Lamp", ["LampTests.Glows"]), text)
+        self.assertIn(texts.todos_left("Owner 1 Worker", 1), text)
+        self.assertIn(texts.tests_failing("Owner 2 Cache", ["CacheTests.Stores"]), text)
         self.assertNotIn(texts.SURPRISED_MISSING, text)
         self.assertTrue(text.endswith(texts.next_line("summarize-phase", 2)))
 
@@ -926,12 +926,12 @@ class BuildTests(Base):
         self.build({"turn": "ai", "part": 0, "tasksDone": [{"part": 0, "index": 0}, {"part": 1, "index": 1}]})
         text = self.accepted("build", "2")
         self.assertIn("part 1 of 2", text)
-        self.assertIn("Moths", text)
+        self.assertIn("Workers", text)
         self.assertIn(texts.task_line(0, "Shells", True), text)
         self.assertIn(texts.task_line(1, "Tests", False), text)
-        for word in ("Owner 1 Moth", "Owner 2 Lamp", "src/Moth.cs", "1.1", "MothTests.Dies", "hand-over"):
+        for word in ("Owner 1 Worker", "Owner 2 Cache", "src/Worker.cs", "1.1", "WorkerTests.Stops", "hand-over"):
             self.assertIn(word, text)
-        self.assertNotIn("Keeper", text)
+        self.assertNotIn("Importer", text)
 
     def test_called_again_it_repeats(self):
         self.build()
@@ -941,17 +941,17 @@ class BuildTests(Base):
         self.assertEqual(self.snapshot(), before)
 
     def test_next_part_when_the_owner_is_done(self):
-        passed = {t: "passed" for t in ("MothTests.Turns", "MothTests.Dies", "LampTests.Glows")}
+        passed = {t: "passed" for t in ("WorkerTests.Picks", "WorkerTests.Stops", "CacheTests.Stores")}
         self.build({"turn": "owner", "part": 0, "results": {"Unit": suite_result(passed)}},
-                   files={"src/Moth.cs": shell([]), "src/Lamp.cs": shell([])})
+                   files={"src/Worker.cs": shell([]), "src/Cache.cs": shell([])})
         text = self.accepted("build", "2")
         self.assertEqual((self.data()["turn"], self.data()["part"]), ("ai", 1))
-        self.assertIn("Owner 3 Keeper", text)
+        self.assertIn("Owner 3 Importer", text)
 
     def test_tune_and_wrap_up_name_summarize(self):
         passed = {t: "passed" for s in full_plan()["scripts"] for t in s["tests"]}
         self.build({"turn": "owner", "part": 0, "results": {"Unit": suite_result(passed)}}, full_plan(),
-                   files={"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")})
+                   files={"src/%s.cs" % n: shell([]) for n in ("Worker", "Cache", "Importer")})
         text = self.refused("build", "2")
         self.assertIn("tune", text)
         self.assertTrue(text.endswith(texts.next_line("summarize-phase", 2)))
@@ -976,7 +976,7 @@ class BuildTests(Base):
 
 
 class HandOverTests(Base):
-    SHELLS = {"src/Moth.cs": shell(["1.1", "1.2"]), "src/Lamp.cs": shell(["2.1"]), "src/Keeper.cs": shell(["3.1"])}
+    SHELLS = {"src/Worker.cs": shell(["1.1", "1.2"]), "src/Cache.cs": shell(["2.1"]), "src/Importer.cs": shell(["3.1"])}
     OWNER = {t: "failed" for s in full_plan()["scripts"] for t in s["tests"]}
 
     def build(self, stored=None, plan_=None, files=None, tests=None, without=(), suites=("Unit",)):
@@ -1011,35 +1011,35 @@ class HandOverTests(Base):
                                               "Next: open a new chat and type /summarize-phase 2"))
         d = self.data()
         self.assertEqual((d["turn"], d["part"]), ("owner", 0))
-        self.assertEqual(d["locked"], ["src/Moth.cs", "src/Lamp.cs", "src/Keeper.cs"])
+        self.assertEqual(d["locked"], ["src/Worker.cs", "src/Cache.cs", "src/Importer.cs"])
         self.assertEqual(d["handed"], {str(s["id"]): {k: s[k] for k in ("name", "path", "todos")}
                                        for s in full_plan()["scripts"]})
 
     def test_locks_are_a_union_and_singular_text(self):
-        passed = {t: "passed" for t in ("MothTests.Turns", "MothTests.Dies", "LampTests.Glows")}
-        self.build({"part": 1, "locked": ["src/Moth.cs", "src/Lamp.cs"], "handed": {"1": {}}}, full_plan(parts=TWO_PARTS), tests=passed,
-                   files={"src/Moth.cs": shell([]), "src/Lamp.cs": shell([])})
+        passed = {t: "passed" for t in ("WorkerTests.Picks", "WorkerTests.Stops", "CacheTests.Stores")}
+        self.build({"part": 1, "locked": ["src/Worker.cs", "src/Cache.cs"], "handed": {"1": {}}}, full_plan(parts=TWO_PARTS), tests=passed,
+                   files={"src/Worker.cs": shell([]), "src/Cache.cs": shell([])})
         out = commands.hand_over(self.project, 2)
         self.assertIn("Phase 2, part 2 handed over. Your turn: 1 script, 1 TODO.", out.text)
-        self.assertEqual(self.data()["locked"], ["src/Moth.cs", "src/Lamp.cs", "src/Keeper.cs"])
-        self.assertEqual(self.data()["handed"], {"1": {}, "3": {"name": "Keeper", "path": "src/Keeper.cs", "todos": ["3.1"]}})
+        self.assertEqual(self.data()["locked"], ["src/Worker.cs", "src/Cache.cs", "src/Importer.cs"])
+        self.assertEqual(self.data()["handed"], {"1": {}, "3": {"name": "Importer", "path": "src/Importer.cs", "todos": ["3.1"]}})
 
     def test_missing_todo(self):
-        self.assertEqual(self.misses(files={"src/Moth.cs": shell(["1.1"])}),
-                         [texts.todo_not_in_shell("Owner 1 Moth", "1.2", "src/Moth.cs")])
-        self.assertEqual(self.misses(files={"src/Moth.cs": ""}),
-                         [texts.todo_not_in_shell("Owner 1 Moth", t, "src/Moth.cs") for t in ("1.1", "1.2")])
+        self.assertEqual(self.misses(files={"src/Worker.cs": shell(["1.1"])}),
+                         [texts.todo_not_in_shell("Owner 1 Worker", "1.2", "src/Worker.cs")])
+        self.assertEqual(self.misses(files={"src/Worker.cs": ""}),
+                         [texts.todo_not_in_shell("Owner 1 Worker", t, "src/Worker.cs") for t in ("1.1", "1.2")])
 
     def test_missing_test(self):
-        item = texts.test_not_in_code("Owner 1 Moth", "MothTests.Dies")
-        self.assertEqual(self.misses(files={"src/MothTests.cs": "class MothTests { void Turns() {} void DiesNot() {} }"}),
+        item = texts.test_not_in_code("Owner 1 Worker", "WorkerTests.Stops")
+        self.assertEqual(self.misses(files={"src/WorkerTests.cs": "class WorkerTests { void Picks() {} void DiesNot() {} }"}),
                          [item])
-        self.assertEqual(self.misses(files={"src/MothTests.cs": "class BigMothTests { void Turns() {} void Dies() {} }"}),
-                         [texts.test_not_in_code("Owner 1 Moth", t) for t in ("MothTests.Turns", "MothTests.Dies")])
+        self.assertEqual(self.misses(files={"src/WorkerTests.cs": "class BigWorkerTests { void Picks() {} void Stops() {} }"}),
+                         [texts.test_not_in_code("Owner 1 Worker", t) for t in ("WorkerTests.Picks", "WorkerTests.Stops")])
 
     def test_planned_names_with_namespace_and_cases_are_found(self):
         p = full_plan()
-        p["scripts"][0]["tests"] = ["Game.MothTests.Turns", "MothTests.Dies(1)"]
+        p["scripts"][0]["tests"] = ["App.WorkerTests.Picks", "WorkerTests.Stops(1)"]
         tests = {t: "failed" for script in p["scripts"] for t in script["tests"]}
         self.build({"results": {"Unit": suite_result(tests)}}, p)
         self.assertTrue(commands.hand_over(self.project, 2).ok)
@@ -1052,54 +1052,54 @@ class HandOverTests(Base):
         old = {"results": {"Unit": suite_result(self.OWNER, OLD)}}
         items = self.misses(old)
         self.assertIn(texts.suite_old("Unit"), items)
-        self.assertIn(texts.owner_test_not_run("Owner 2 Lamp", "LampTests.Glows"), items)
+        self.assertIn(texts.owner_test_not_run("Owner 2 Cache", "CacheTests.Stores"), items)
 
     def test_owner_tests_of_earlier_parts_must_pass(self):
-        files = {"src/Moth.cs": shell([]), "src/Lamp.cs": shell([])}
+        files = {"src/Worker.cs": shell([]), "src/Cache.cs": shell([])}
         items = self.misses({"part": 1}, full_plan(parts=TWO_PARTS), files=files,
-                            tests={"MothTests.Turns": "passed", "LampTests.Glows": "passed"})
-        self.assertEqual(items, [texts.suite_failing("Unit", ["MothTests.Dies"])])
+                            tests={"WorkerTests.Picks": "passed", "CacheTests.Stores": "passed"})
+        self.assertEqual(items, [texts.suite_failing("Unit", ["WorkerTests.Stops"])])
 
     def test_tests_that_were_not_run_again(self):
         known = ["Other.Works", "LaterTests.Runs"] + sorted(self.OWNER)
-        passed = {"MothTests.Turns": "passed", "LampTests.Glows": "passed", "KeeperTests.Walks": "failed"}
+        passed = {"WorkerTests.Picks": "passed", "CacheTests.Stores": "passed", "ImporterTests.Imports": "failed"}
         self.assertEqual(self.misses({"part": 1, "results": {"Unit": dict(suite_result(passed), known=known)}},
                                      full_plan(parts=TWO_PARTS),
-                                     files={"src/Moth.cs": shell([]), "src/Lamp.cs": shell([]),
+                                     files={"src/Worker.cs": shell([]), "src/Cache.cs": shell([]),
                                             "src/LaterTests.cs": "class LaterTests { void Runs() {} }"}),
-                         [texts.suite_not_run("Unit", ["LaterTests.Runs", "MothTests.Dies"])])
+                         [texts.suite_not_run("Unit", ["LaterTests.Runs", "WorkerTests.Stops"])])
 
     def test_a_renamed_test_that_is_called_does_not_block(self):
-        self.build({"results": {"Unit": dict(suite_result(self.OWNER), known=sorted(self.OWNER) + ["GameTests.Move"])}},
-                   files={"src/GameTests.cs": "class GameTests { void MovesLeft() { g.Move(); } }"})
+        self.build({"results": {"Unit": dict(suite_result(self.OWNER), known=sorted(self.OWNER) + ["AppTests.Move"])}},
+                   files={"src/AppTests.cs": "class AppTests { void MovesLeft() { g.Move(); } }"})
         out = commands.hand_over(self.project, 2)
         self.assertTrue(out.ok, out.text)
 
     def test_an_owner_test_that_was_skipped_was_not_run(self):
-        entry = dict(suite_result(self.without_test("LampTests.Glows")), skipped=["LampTests.Glows"])
+        entry = dict(suite_result(self.without_test("CacheTests.Stores")), skipped=["CacheTests.Stores"])
         self.assertEqual(self.misses({"results": {"Unit": entry}}),
-                         [texts.owner_test_not_run("Owner 2 Lamp", "LampTests.Glows")])
+                         [texts.owner_test_not_run("Owner 2 Cache", "CacheTests.Stores")])
 
     def test_owner_tests_of_later_parts_need_not_be_run(self):
-        tests = {k: v for k, v in self.OWNER.items() if not k.startswith("Keeper")}
+        tests = {k: v for k, v in self.OWNER.items() if not k.startswith("Importer")}
         self.build({"results": {"Unit": dict(suite_result(tests), known=sorted(self.OWNER))}}, full_plan(parts=TWO_PARTS))
         self.assertTrue(commands.hand_over(self.project, 2).ok)
 
     def test_owner_tests_of_later_parts_may_fail_or_be_missing(self):
-        self.build(plan_=full_plan(parts=TWO_PARTS), without=["src/Keeper.cs", "src/KeeperTests.cs"])
+        self.build(plan_=full_plan(parts=TWO_PARTS), without=["src/Importer.cs", "src/ImporterTests.cs"])
         self.assertTrue(commands.hand_over(self.project, 2).ok)
 
     def test_owner_test_already_passes(self):
-        self.assertEqual(self.misses(tests={"LampTests.Glows": "passed"}),
-                         [texts.owner_test_passes("Owner 2 Lamp", "LampTests.Glows")])
+        self.assertEqual(self.misses(tests={"CacheTests.Stores": "passed"}),
+                         [texts.owner_test_passes("Owner 2 Cache", "CacheTests.Stores")])
 
     def test_one_passing_case_counts_as_passing(self):
-        self.assertEqual(self.misses(tests={"LampTests.Glows(1)": "passed"}),
-                         [texts.owner_test_passes("Owner 2 Lamp", "LampTests.Glows")])
+        self.assertEqual(self.misses(tests={"CacheTests.Stores(1)": "passed"}),
+                         [texts.owner_test_passes("Owner 2 Cache", "CacheTests.Stores")])
 
     def test_owner_test_not_run(self):
-        results = {"Unit": suite_result(dict(self.without_test("LampTests.Glows"), **{"Other.Works": "passed"}))}
-        self.assertEqual(self.misses({"results": results}), [texts.owner_test_not_run("Owner 2 Lamp", "LampTests.Glows")])
+        results = {"Unit": suite_result(dict(self.without_test("CacheTests.Stores"), **{"Other.Works": "passed"}))}
+        self.assertEqual(self.misses({"results": results}), [texts.owner_test_not_run("Owner 2 Cache", "CacheTests.Stores")])
 
     def test_owner_tests_may_be_in_another_suite(self):
         results = {"Unit": suite_result({"Other.Works": "passed"}), "Owner": suite_result(self.OWNER)}
@@ -1107,11 +1107,11 @@ class HandOverTests(Base):
         self.assertTrue(commands.hand_over(self.project, 2).ok)
 
     def test_all_misses_are_listed_together(self):
-        items = self.misses(files={"src/Moth.cs": shell(["1.1"]), "src/LampTests.cs": ""},
-                            tests={"Other.Works": "failed", "KeeperTests.Walks": "passed"})
-        self.assertEqual(items, [texts.todo_not_in_shell("Owner 1 Moth", "1.2", "src/Moth.cs"),
-                                 texts.test_not_in_code("Owner 2 Lamp", "LampTests.Glows"),
-                                 texts.owner_test_passes("Owner 3 Keeper", "KeeperTests.Walks"),
+        items = self.misses(files={"src/Worker.cs": shell(["1.1"]), "src/CacheTests.cs": ""},
+                            tests={"Other.Works": "failed", "ImporterTests.Imports": "passed"})
+        self.assertEqual(items, [texts.todo_not_in_shell("Owner 1 Worker", "1.2", "src/Worker.cs"),
+                                 texts.test_not_in_code("Owner 2 Cache", "CacheTests.Stores"),
+                                 texts.owner_test_passes("Owner 3 Importer", "ImporterTests.Imports"),
                                  texts.suite_failing("Unit", ["Other.Works"])])
 
     def test_only_on_the_ais_turn_of_a_build(self):
@@ -1143,7 +1143,7 @@ class HandOverTests(Base):
                                    "Next: open a new chat and type /summarize-phase 2")
         self.assertEqual(state.compute(self.project, 2).status, "tune")
         self.assertEqual(self.data()["reached"], "tune")
-        os.utime(str(self.tmp / "src" / "Moth.cs"), (helpers.FRESH + 1000,) * 2)   # a tweak before the next record
+        os.utime(str(self.tmp / "src" / "Worker.cs"), (helpers.FRESH + 1000,) * 2)   # a tweak before the next record
         self.assertEqual(state.compute(self.project, 2).status, "tune")
         p["parts"].reverse()
         self.build({"part": 0}, p, files, {"Other.Works": "passed"})
@@ -1207,13 +1207,13 @@ class OptionalNumberTests(Base):
 
 
 class FinishTests(Base):
-    CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Moth", "Lamp", "Keeper")}, **TEST_CODE)
+    CODE = dict({"src/%s.cs" % n: shell([]) for n in ("Worker", "Cache", "Importer")}, **TEST_CODE)
     PASSED = {t: "passed" for s in full_plan()["scripts"] for t in s["tests"]}
-    LOG = [{"kind": "measure", "target": "wins", "value": 50}, {"kind": "rating", "concept": "ai", "rating": "with help"}]
+    LOG = [{"kind": "measure", "target": "jobs", "value": 50}, {"kind": "rating", "concept": "states", "rating": "with help"}]
 
     def ready(self, stored=None, md=FULL_MD, files=None, plan_=None):
         st = {"status": "build", "branch": "stage-2", "turn": "owner", "part": 0, "log": self.LOG,
-              "locked": ["src/Moth.cs"], "results": {"Unit": suite_result(self.PASSED)}}
+              "locked": ["src/Worker.cs"], "results": {"Unit": suite_result(self.PASSED)}}
         st.update(stored or {})
         plan_ = plan_ or full_plan()
         proj = self.make({2: {"state": st, "plan": plan_, "md": md}}, dict(self.CODE, **(files or {})))
@@ -1244,7 +1244,7 @@ class FinishTests(Base):
         self.assertTrue(out.ok, out.text)
         closing = ("Phase 2 is done. Saved in Docs/learning/phase-2.md.\n"
                    "Branch stage-2: not merged.\n"
-                   "Carried to phase 3: Enemy AI | start smaller\n"
+                   "Carried to phase 3: Worker states | start smaller\n"
                    "Next: commit, merge the branch, then open a new chat and type /start-phase 3")
         self.assertEqual(out.text, closing)   # nothing above it
         d = self.data()
@@ -1252,7 +1252,7 @@ class FinishTests(Base):
         self.assertEqual(commands.closing_text(self.project, 2), closing)
 
     def test_closing_text_of_a_merged_branch_and_no_weak_concept(self):
-        log = self.LOG[:1] + [{"kind": "rating", "concept": "ai", "rating": "on my own"}]
+        log = self.LOG[:1] + [{"kind": "rating", "concept": "states", "rating": "on my own"}]
         self.ready({"log": log})
         self.assertEqual(self.accepted("finish", "phase-2"),
                          "Phase 2 is done. Saved in Docs/learning/phase-2.md.\n"
@@ -1289,23 +1289,23 @@ class FinishTests(Base):
         self.assertEqual(self.snapshot(), before)
 
     def test_todo_left_in_an_owner_script(self):
-        self.alone(texts.todos_left("Owner 1 Moth", 1), files={"src/Moth.cs": shell(["1.2"])})
+        self.alone(texts.todos_left("Owner 1 Worker", 1), files={"src/Worker.cs": shell(["1.2"])})
 
     def test_todo_left_in_another_file(self):
         self.alone(texts.todo_elsewhere("2.1", "src/Extra.cs"), files={"src/Extra.cs": shell(["2.1", "9.1"])})
 
     def test_leftovers_of_a_skipped_phase_do_not_count(self):
         other = full_plan(1)
-        for sc, name in zip(other["scripts"], ("Bat", "Wolf", "Door")):
+        for sc, name in zip(other["scripts"], ("Mailer", "Parser", "Export")):
             sc.update(name=name, path="src/%s.cs" % name, tests=["%sTests.Moves" % name])
-        self.ready(files={"src/Bat.cs": shell(["1.2"]),
-                          "src/BatTests.cs": 'class BatTests {\n[Explicit("Owner")] void Moves() {} }\n'})
+        self.ready(files={"src/Mailer.cs": shell(["1.2"]),
+                          "src/MailerTests.cs": 'class MailerTests {\n[Explicit("Owner")] void Moves() {} }\n'})
         helpers.make_project(self.tmp, phases={1: {"state": {"status": "skipped", "skip": "x"}, "plan": other}})
         self.accepted("finish", "2")
 
     def test_owner_mark_left(self):
-        self.alone(texts.owner_mark_left("src/LampTests.cs:1"),
-                   files={"src/LampTests.cs": '[Explicit("Owner")] class LampTests { void Glows() {} }'})
+        self.alone(texts.owner_mark_left("src/CacheTests.cs:1"),
+                   files={"src/CacheTests.cs": '[Explicit("Owner")] class CacheTests { void Stores() {} }'})
 
     def test_suite_not_recorded(self):
         p = full_plan()
@@ -1324,38 +1324,38 @@ class FinishTests(Base):
                    {"results": {"Unit": suite_result(dict(self.PASSED, **{"Other.Works": "failed"}))}})
 
     def test_tests_that_were_not_run_again(self):
-        entry = dict(suite_result(self.PASSED), known=["GameTests.Starts"] + sorted(self.PASSED))
-        self.alone(texts.suite_not_run("Unit", ["GameTests.Starts"]), {"results": {"Unit": entry}},
-                   files={"src/GameTests.cs": "class GameTests { void Starts() {} }"})
-        self.assertIn(texts.suite_not_run("Unit", ["GameTests.Starts"]), self.accepted("summarize", "2"))
+        entry = dict(suite_result(self.PASSED), known=["AppTests.Starts"] + sorted(self.PASSED))
+        self.alone(texts.suite_not_run("Unit", ["AppTests.Starts"]), {"results": {"Unit": entry}},
+                   files={"src/AppTests.cs": "class AppTests { void Starts() {} }"})
+        self.assertIn(texts.suite_not_run("Unit", ["AppTests.Starts"]), self.accepted("summarize", "2"))
 
     def test_a_renamed_test_that_is_called_does_not_block(self):
-        self.ready({"results": {"Unit": dict(suite_result(self.PASSED), known=["GameTests.Move"])}},
-                   files={"src/GameTests.cs": "class GameTests { void MovesLeft() { g.Move(); } }"})
+        self.ready({"results": {"Unit": dict(suite_result(self.PASSED), known=["AppTests.Move"])}},
+                   files={"src/AppTests.cs": "class AppTests { void MovesLeft() { g.Move(); } }"})
         self.accepted("finish", "2")
 
     def test_an_ignored_test_that_was_reported_does_not_block(self):
-        entry = dict(suite_result(self.PASSED), known=["GameTests.Move"], skipped=["Game.GameTests.Move"])
+        entry = dict(suite_result(self.PASSED), known=["AppTests.Move"], skipped=["App.AppTests.Move"])
         self.ready({"results": {"Unit": entry}},
-                   files={"src/GameTests.cs": 'class GameTests { [Ignore("x")] void Move() {} }'})
+                   files={"src/AppTests.cs": 'class AppTests { [Ignore("x")] void Move() {} }'})
         self.accepted("finish", "2")
 
     def test_a_skipped_owner_test_is_not_done(self):
-        passed = {k: v for k, v in self.PASSED.items() if k != "LampTests.Glows"}
-        entry = dict(suite_result(passed), known=sorted(self.PASSED), skipped=["LampTests.Glows"])
-        self.alone(texts.tests_not_run("Owner 2 Lamp", ["LampTests.Glows"]), {"results": {"Unit": entry}})
+        passed = {k: v for k, v in self.PASSED.items() if k != "CacheTests.Stores"}
+        entry = dict(suite_result(passed), known=sorted(self.PASSED), skipped=["CacheTests.Stores"])
+        self.alone(texts.tests_not_run("Owner 2 Cache", ["CacheTests.Stores"]), {"results": {"Unit": entry}})
 
     def test_an_owner_test_that_was_not_run_again_is_named_once(self):
-        passed = {k: v for k, v in self.PASSED.items() if k != "LampTests.Glows"}
+        passed = {k: v for k, v in self.PASSED.items() if k != "CacheTests.Stores"}
         entry = dict(suite_result(passed), known=sorted(self.PASSED))
-        self.alone(texts.tests_not_run("Owner 2 Lamp", ["LampTests.Glows"]), {"results": {"Unit": entry}})
+        self.alone(texts.tests_not_run("Owner 2 Cache", ["CacheTests.Stores"]), {"results": {"Unit": entry}})
 
     def test_old_results_in_the_wrap_up_keep_it_open(self):
         old = {"reached": "tune", "results": {"Unit": suite_result(self.PASSED, OLD)}}
         proj = self.ready(old)
         self.assertEqual(state.compute(proj, 2).status, "wrap-up")
         text = self.refused("finish", "2")
-        for label in ("Owner 1 Moth", "Owner 2 Lamp", "Owner 3 Keeper"):
+        for label in ("Owner 1 Worker", "Owner 2 Cache", "Owner 3 Importer"):
             self.assertIn(texts.tests_old(label), text)
         self.assertIn(texts.suite_old("Unit"), text)
         self.assertTrue(text.endswith(texts.next_line("summarize-phase", 2)))
@@ -1364,46 +1364,46 @@ class FinishTests(Base):
         self.accepted("finish", "2")
 
     def test_a_run_of_one_script_in_the_wrap_up_keeps_it_open(self):
-        for tests in ({"MothTests.Turns": "passed", "MothTests.Dies": "passed"}, {"GameTests.Starts": "passed"}):
+        for tests in ({"WorkerTests.Picks": "passed", "WorkerTests.Stops": "passed"}, {"AppTests.Starts": "passed"}):
             proj = self.ready({"reached": "tune", "results": {"Unit": suite_result(tests)}})
             self.assertEqual(state.compute(proj, 2).status, "wrap-up")
-            self.assertIn(texts.tests_not_run("Owner 2 Lamp", ["LampTests.Glows"]), self.refused("finish", "2"))
+            self.assertIn(texts.tests_not_run("Owner 2 Cache", ["CacheTests.Stores"]), self.refused("finish", "2"))
 
     def test_target_without_value_or_reason(self):
-        self.alone(texts.target_open("wins"), {"log": self.LOG[1:]})
+        self.alone(texts.target_open("jobs"), {"log": self.LOG[1:]})
 
     def test_target_missed_without_reason(self):
-        self.alone(texts.target_open("wins"),
-                   {"log": self.LOG + [{"kind": "measure", "target": "wins", "value": 61}]})
+        self.alone(texts.target_open("jobs"),
+                   {"log": self.LOG + [{"kind": "measure", "target": "jobs", "value": 61}]})
 
     def test_target_missed_with_a_reason_is_fine(self):
-        self.ready({"log": self.LOG[1:] + [{"kind": "measure", "target": "wins", "value": 61},
-                                           {"kind": "reason", "target": "wins", "text": "more fun"}]})
+        self.ready({"log": self.LOG[1:] + [{"kind": "measure", "target": "jobs", "value": 61},
+                                           {"kind": "reason", "target": "jobs", "text": "good enough"}]})
         self.accepted("finish", "2")
 
     def test_concept_without_an_answer(self):
-        self.alone(texts.answer_missing("Enemy AI"), md=self.md("It takes the nearest lamp in range."))
+        self.alone(texts.answer_missing("Worker states"), md=self.md("It takes the shortest queue within the limit."))
 
     def test_concept_without_a_rating(self):
-        self.alone(texts.rating_missing("Enemy AI"), {"log": self.LOG[:1]})
+        self.alone(texts.rating_missing("Worker states"), {"log": self.LOG[:1]})
 
     def test_last_rating_is_cant_yet(self):
-        self.alone(texts.rating_missing("Enemy AI"),
-                   {"log": self.LOG + [{"kind": "rating", "concept": "ai", "rating": "can't yet"}]})
+        self.alone(texts.rating_missing("Worker states"),
+                   {"log": self.LOG + [{"kind": "rating", "concept": "states", "rating": "can't yet"}]})
 
-    EXPLAINED = [{"kind": "measure", "target": "wins", "value": 50},
-                 {"kind": "rating", "concept": "ai", "rating": "explained"}]
+    EXPLAINED = [{"kind": "measure", "target": "jobs", "value": 50},
+                 {"kind": "rating", "concept": "states", "rating": "explained"}]
 
     def test_explained_with_a_restatement_finishes(self):
-        self.ready({"log": self.EXPLAINED}, md=self.md("It takes the nearest lamp in range.",
-                   "I don't know.\nAfter the explanation: it takes the nearest lamp in range."))
+        self.ready({"log": self.EXPLAINED}, md=self.md("It takes the shortest queue within the limit.",
+                   "I don't know.\nAfter the explanation: it takes the shortest queue within the limit."))
         self.accepted("finish", "2")
 
     def test_explained_without_a_restatement(self):
-        self.alone(texts.explanation_missing("Enemy AI"), {"log": self.EXPLAINED})
+        self.alone(texts.explanation_missing("Worker states"), {"log": self.EXPLAINED})
 
     def test_concept_without_a_summary(self):
-        self.alone(texts.summary_missing("Enemy AI"), md=self.md("A state machine with two states."))
+        self.alone(texts.summary_missing("Worker states"), md=self.md("A state machine with two states."))
 
     def test_too_few_and_too_many_lessons(self):
         self.alone(texts.lessons_count(2), md=self.md("- three\n"))
@@ -1428,10 +1428,10 @@ class FinishTests(Base):
         self.assertIn(texts.wrong_branch("stage-2", "main"), self.refused("finish", "2"))
 
     def test_all_misses_are_listed_together(self):
-        self.ready({"log": []}, md="", files={"src/Moth.cs": shell(["1.2"])})
+        self.ready({"log": []}, md="", files={"src/Worker.cs": shell(["1.2"])})
         text = self.refused("finish", "2")
-        for item in (texts.todos_left("Owner 1 Moth", 1), texts.target_open("wins"), texts.answer_missing("Enemy AI"),
-                     texts.rating_missing("Enemy AI"), texts.summary_missing("Enemy AI"), texts.lessons_count(0),
+        for item in (texts.todos_left("Owner 1 Worker", 1), texts.target_open("jobs"), texts.answer_missing("Worker states"),
+                     texts.rating_missing("Worker states"), texts.summary_missing("Worker states"), texts.lessons_count(0),
                      texts.SURPRISED_MISSING, texts.DIFFERENTLY_MISSING):
             self.assertIn(item, text)
 
@@ -1507,7 +1507,7 @@ class ParseTests(Base):
             self.assertIsNone(commands.parse(prompt))
 
     def test_notes_of_the_editor_before_the_command_are_skipped(self):
-        opened = ("<ide_opened_file>The user opened the file d:\\Game\\Assets\\GemTests.cs in the IDE. "
+        opened = ("<ide_opened_file>The user opened the file d:\\App\\Assets\\GemTests.cs in the IDE. "
                   "This may or may not be related to the current task.</ide_opened_file>\n")
         selected = "<ide_selection>The user selected lines 1 to 3:\nint a;\n</ide_selection>\n"
         self.assertEqual(commands.parse(opened + "/guided-learning:build-phase"), ("build-phase", ""))
@@ -1523,7 +1523,7 @@ class DoneElsewhereTests(GitBase):
 
     @property
     def local(self):
-        return self.project.root / ".claude" / "learning" / "local" / "open.json"
+        return self.project.root / ".guided-learning" / "local" / "open.json"
 
     def finish(self, n=1, back="main", **more):
         """Close phase n on the branch stage-n, made from here, and check out another branch."""
@@ -1571,7 +1571,7 @@ class DoneElsewhereTests(GitBase):
                       else texts.previous_missing(following), refused)   # only the skip leaves the merge out
         before = self.project.state_path(n).read_bytes()
         shown = self.accepted("start", "%d skip: merged later" % following)
-        self.assertIn(texts.carried_concept("Enemy AI") if following == n + 1 else "was skipped", shown)
+        self.assertIn(texts.carried_concept("Worker states") if following == n + 1 else "was skipped", shown)
         self.assertEqual(self.project.state_path(n).read_bytes(), before)
         self.assertEqual(store.read(self.project.state_path(following))["status"], "planning")
 
@@ -1728,7 +1728,7 @@ class DoneElsewhereTests(GitBase):
             self.assertIn(texts.previous_missing(2), self.refused("start", "2"))
 
     def test_without_git_there_is_no_record(self):
-        root = helpers.make_project(self.tmp / "game", {1: {"state": {
+        root = helpers.make_project(self.tmp / "project", {1: {"state": {
             "status": "build", "turn": "owner", "part": 0, "log": FinishTests.LOG,
             "results": {"Unit": suite_result(FinishTests.PASSED)}}, "plan": full_plan(1), "md": FULL_MD}}, files=FinishTests.CODE)
         self.project = project.find(root)
@@ -1777,7 +1777,7 @@ class DoneElsewhereTests(GitBase):
     def test_a_skip_drops_an_open_record_that_was_left(self):
         for status in ("done", "skipped"):
             self.make({1: {"state": {"status": status, "branch": "stage-1"}, "plan": full_plan(1)}})
-            left = {"branch": "stage-1", "locked": ["src/Moth.cs"], "built": True}
+            left = {"branch": "stage-1", "locked": ["src/Worker.cs"], "built": True}
             helpers.write_json(self.local, {"1": left, "7": left})
             self.accepted("start", "2 skip: x")
             self.assertEqual(store.read(self.local), {"7": left}, status)
@@ -1822,11 +1822,11 @@ class DoneElsewhereTests(GitBase):
 
     def test_nothing_changes_in_a_rehearsal(self):
         self.finish()
-        fake = project.Project(self.project.root / ".claude" / "learning" / "rehearsal", self.project.settings)
-        helpers.write_json(fake.root / ".claude" / "learning" / "local" / "open.json", {"1": self.RECORD})
+        fake = project.Project(self.project.root / ".guided-learning" / "rehearsal", self.project.settings)
+        helpers.write_json(fake.root / ".guided-learning" / "local" / "open.json", {"1": self.RECORD})
         self.assertEqual(fake.done_phases(), {})
         fake.note_open(2, {"status": "done", "branch": "stage-2"})
-        self.assertEqual(store.read(fake.root / ".claude" / "learning" / "local" / "open.json"), {"1": self.RECORD})
+        self.assertEqual(store.read(fake.root / ".guided-learning" / "local" / "open.json"), {"1": self.RECORD})
 
 
 if __name__ == "__main__":

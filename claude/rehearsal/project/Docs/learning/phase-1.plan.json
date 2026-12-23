@@ -3,14 +3,14 @@
   "concepts": [
     {
       "id": "loop",
-      "name": "Game loop"
+      "name": "Processing loop"
     }
   ],
   "parts": [
     {
-      "name": "Keeper",
+      "name": "Importer",
       "tasks": [
-        "Shell of the keeper and its test"
+        "Shell of the importer and its test"
       ],
       "scripts": [
         1
@@ -20,24 +20,24 @@
   "scripts": [
     {
       "id": 1,
-      "name": "Keeper",
-      "path": "src/Keeper.cs",
+      "name": "Importer",
+      "path": "src/Importer.cs",
       "concept": "loop",
       "todos": [
         "1.1"
       ],
       "tests": [
-        "KeeperTests.Walks"
+        "ImporterTests.Imports"
       ]
     }
   ],
   "targets": [
     {
-      "id": "cross",
-      "text": "Seconds to cross the meadow",
-      "measure": "one walk with a stopwatch",
+      "id": "import",
+      "text": "Seconds to import the sample file",
+      "measure": "one import with a stopwatch",
       "settings": [
-        "Keeper.Speed"
+        "Importer.RowsPerSecond"
       ],
       "min": 4,
       "max": 6
@@ -47,9 +47,9 @@
     {
       "id": "q1",
       "concept": "loop",
-      "text": "Why does the keeper walk the same distance on every computer?",
+      "text": "Why does the importer read the same number of rows, however often the loop runs?",
       "points": [
-        "time since the last frame",
+        "time since the last step",
         "speed per second"
       ]
     }
