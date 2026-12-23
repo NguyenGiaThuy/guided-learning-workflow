@@ -6,7 +6,9 @@ into that tool's hook input. Nothing here knows a tool.
 import json
 import os
 import shutil
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -180,7 +182,25 @@ def _tried(action):
         return FAILED, "%s: %s" % (type(e).__name__, e)
 
 
-def _line(check_id, game, ai, steps, live_checks):
+def _notify(progress, lock, check_id, state, elapsed=None):
+    if progress is None:
+        return
+    if lock is not None:
+        with lock:
+            progress(check_id, state, elapsed)
+    else:
+        progress(check_id, state, elapsed)
+
+
+def _run_live(check_id, function, snap, ai, progress=None, lock=None):
+    _notify(progress, lock, check_id, "start", None)
+    begin = time.monotonic()
+    outcome, note = _tried(lambda: function(snap, ai))
+    _notify(progress, lock, check_id, outcome, time.monotonic() - begin)
+    return outcome, note
+
+
+def _line(check_id, game, ai, steps, live_checks, progress=None):
     has_step, check = check_id in steps, live_checks.get(check_id)
     if has_step:
         outcome, note = _tried(lambda: steps[check_id](game))
@@ -193,29 +213,55 @@ def _line(check_id, game, ai, steps, live_checks):
     if ai is None:
         return (PASSED, "the AI part needs --ai") if has_step else (NEEDS_AI, "")
     function, at = check
-
-    def run():
-        if at is None:
-            game.snapshot(check_id)
-        elif at not in game.snapshots:
-            raise NotRun("the state \"%s\" was not reached" % at)
-        return function(game.snapshots[at or check_id], ai)
-
-    return _tried(run)
+    if at is None:
+        game.snapshot(check_id)
+    elif at not in game.snapshots:
+        return NOT_RUN, 'the state "%s" was not reached' % at
+    return _run_live(check_id, function, game.snapshots[at or check_id], ai, progress)
 
 
-def walk(ids, game, ai=None, steps=STEPS, live_checks=LIVE, manual=MANUAL):
-    rows, failed = [], False
+def _apply_after_failure(rows):
+    failed = False
+    for row in rows:
+        if row.outcome == FAILED and failed:
+            row.note += " (after a failure)"
+        failed = failed or row.outcome == FAILED
+    return rows
+
+
+def walk(ids, game, ai=None, steps=STEPS, live_checks=LIVE, manual=MANUAL, jobs=1, progress=None):
+    rows, pending = [], []
     for check_id in ids:
         if check_id in manual:
             rows.append(Row(check_id, MANUAL_LINE, manual[check_id]))
             continue
-        outcome, note = _line(check_id, game, ai, steps, live_checks)
-        if outcome == FAILED and failed:
-            note += " (after a failure)"
-        failed = failed or outcome == FAILED
+        if jobs > 1 and ai is not None and check_id in live_checks:
+            has_step = check_id in steps
+            if has_step:
+                outcome, note = _tried(lambda: steps[check_id](game))
+                if outcome != PASSED:
+                    rows.append(Row(check_id, outcome, note))
+                    continue
+            function, at = live_checks[check_id]
+            if at is None:
+                game.snapshot(check_id)
+            elif at not in game.snapshots:
+                rows.append(Row(check_id, NOT_RUN, 'the state "%s" was not reached' % at))
+                continue
+            pending.append((len(rows), check_id, function, game.snapshots[at or check_id]))
+            rows.append(Row(check_id, NOT_RUN, ""))
+            continue
+        outcome, note = _line(check_id, game, ai, steps, live_checks, progress)
         rows.append(Row(check_id, outcome, note))
-    return rows
+    if pending:
+        lock = threading.Lock()
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            futures = [(idx, check_id, pool.submit(_run_live, check_id, fn, snap, ai, progress, lock))
+                       for idx, check_id, fn, snap in pending]
+            for idx, check_id, future in futures:
+                outcome, note = future.result()
+                rows[idx] = Row(check_id, outcome, note)
+    return _apply_after_failure(rows)
 
 
 def report(rows):

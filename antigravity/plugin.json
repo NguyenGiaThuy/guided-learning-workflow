@@ -1,0 +1,14 @@
+{
+  "name": "guided-learning",
+  "displayName": "Guided Learning",
+  "version": "0.4.1",
+  "description": "Learn how games and software are made by building a project with an AI: it does the surrounding work, you write the key scripts, and every phase ends with what you learned.",
+  "author": {
+    "name": "guided-learning-workflow contributors"
+  },
+  "suggestedPrompts": [
+    "/setup-learning",
+    "/start-phase 1",
+    "/summarize-phase"
+  ]
+}

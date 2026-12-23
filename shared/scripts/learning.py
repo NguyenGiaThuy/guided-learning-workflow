@@ -1,15 +1,20 @@
 import os
 import sys
 
+if sys.version_info < (3, 9):
+    sys.stderr.write("guided-learning: Python 3.9 or newer is required.\n")
+    sys.exit(2)
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", newline="\n")
 
-from gl import commands, hooks, log, project, rehearsal, render, results, setup, store, texts, version  # noqa: E402
+from gl import antigravity, commands, hooks, log, project, rehearsal, render, results, setup, store, texts, version  # noqa: E402
 
 SETUP_FLAG = "--claude-md"
+AGENTS_FLAG = "--agents-md"
 SESSION = "session="   # status session=<id>: the id of the chat, filled in by the skill
 
 
@@ -109,7 +114,8 @@ def _rehearse(args):
 
 
 def _setup(args):
-    paths = [a for a in args if a != SETUP_FLAG]
+    flags = (SETUP_FLAG, AGENTS_FLAG)
+    paths = [a for a in args if a not in flags]
     if len(paths) != 1 or paths[0].startswith("--"):
         raise Refused(texts.CLI_USAGE)
     if not os.path.isfile(paths[0]):
@@ -119,7 +125,7 @@ def _setup(args):
     if found and project.norm(found.root) != project.norm(root):
         raise Refused(texts.setup_elsewhere(found.root, found.words))
     own = project.norm(paths[0]) == project.norm(os.path.join(root, setup.PROJECT))
-    done = setup.apply(root, store.read(paths[0]), claudeMd=SETUP_FLAG in args, own=own)
+    done = setup.apply(root, store.read(paths[0]), claudeMd=SETUP_FLAG in args, agentsMd=AGENTS_FLAG in args, own=own)
     try:
         done.append(commands.suggestion(_project()))
     except Exception:   # a broken phase file must not hide what was written; its own command reports it
@@ -135,13 +141,16 @@ SUBCOMMANDS = {"status": _status, "log": _log, "record-tests": _record_tests, "h
                "setup": _setup, "rehearse": _rehearse, "version": _version}
 
 
-def _hook(event):
-    """Answer one hook call of Claude Code. Always exit code 0: the answer is in the output."""
+def _hook(args):
+    """Answer one hook call. Always exit code 0: the answer is in the output."""
     try:
         raw = sys.stdin.buffer.read()
     except Exception:   # no usable stdin is treated like broken JSON
         raw = b""
-    out = hooks.answer(event, raw)
+    if args and args[0] == "--antigravity":
+        out = antigravity.answer(args[1] if len(args) > 1 else "", raw)
+    else:
+        out = hooks.answer(args[0] if args else "", raw)
     if out:
         sys.stdout.write(out + "\n")
     return 0
@@ -149,7 +158,7 @@ def _hook(event):
 
 def main(argv):
     if argv and argv[0] == "hook":
-        return _hook(argv[1] if len(argv) > 1 else "")
+        return _hook(argv[1:])
     command = SUBCOMMANDS.get(argv[0]) if argv else None
     try:
         if command is None:

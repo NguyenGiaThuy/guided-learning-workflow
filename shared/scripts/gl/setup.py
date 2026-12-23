@@ -67,17 +67,17 @@ def _ignore(text):
     return _added(text, "\n".join(missing) + "\n"), texts.setup_lines_added(".gitignore", missing)
 
 
-def _section(text):
-    """(new text or None, message) for CLAUDE.md."""
+def _section(text, name="CLAUDE.md"):
+    """(new text or None, message) for CLAUDE.md or AGENTS.md."""
     if _MARKER.search(text):
-        return None, texts.SETUP_SECTION_THERE
+        return None, texts.setup_section_there(name)
     gap = "\n" if text.strip("\ufeff\r\n") else ""
-    return _added(text, gap + _template("claude-md-section.md")), texts.SETUP_SECTION_ADDED
+    return _added(text, gap + _template("claude-md-section.md")), texts.setup_section_added(name)
 
 
 # --- writing -------------------------------------------------------------------------------------
 
-def apply(root, settings, claudeMd=False, own=False):
+def apply(root, settings, claudeMd=False, agentsMd=False, own=False):
     """Write what is missing in the game at root; return what was done, as sentences.
 
     An existing project.json stays, and its settings count. own: the settings are that file, in which
@@ -112,6 +112,8 @@ def apply(root, settings, claudeMd=False, own=False):
     extend(".gitignore", _ignore)
     if claudeMd:
         extend("CLAUDE.md", _section)
+    if agentsMd:
+        extend("AGENTS.md", lambda t: _section(t, "AGENTS.md"))
     create(CONFIG, store.write, {"rehearsal": False})
     create(PROJECT, store.write, settings)
     for write, path, content in writes:

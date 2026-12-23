@@ -475,6 +475,10 @@ def _note_command(project, name, argument, ok, session):
 
 def rules(project):
     """What the AI must know in a rehearsal."""
+    if version.TOOL == "antigravity":
+        return texts.rehearsal_rules(render.run_number(project),
+                                     (version.ROOT / "scripts" / "learning.py").as_posix(),
+                                     project.words, runner="python")
     return texts.rehearsal_rules(render.run_number(project), (version.ROOT / "scripts" / "run.sh").as_posix(),
                                 project.words)
 

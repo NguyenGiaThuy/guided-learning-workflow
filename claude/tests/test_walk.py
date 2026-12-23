@@ -94,6 +94,32 @@ class WalkTests(unittest.TestCase):
         self.assertIn("| a | passed |", text)
         self.assertIn("| b | failed | x y / z |", text)
 
+    def test_parallel_live_checks_preserve_order_and_report_progress(self):
+        import threading
+        barrier = threading.Barrier(2, timeout=5)
+        seen = []
+
+        def parallel_ok(*_):
+            barrier.wait()
+            return "done"
+
+        def parallel_fail(*_):
+            barrier.wait()
+            raise walk.Failure("boom")
+
+        def progress(check_id, state, elapsed):
+            seen.append((check_id, state))
+
+        got = walk.walk(["a", "b", "c"], FakeGame(), ai=object(),
+                        steps={}, live_checks={"a": (parallel_fail, None), "b": (parallel_ok, None),
+                                               "c": (fail, None)},
+                        manual={}, jobs=2, progress=progress)
+        self.assertEqual([(r.id, r.outcome) for r in got], [("a", "failed"), ("b", "passed"), ("c", "failed")])
+        self.assertEqual(got[0].note, "boom")
+        self.assertIn("after a failure", got[2].note)
+        self.assertEqual(len([s for s in seen if s[1] == "start"]), 3)
+        self.assertEqual(len([s for s in seen if s[1] != "start"]), 3)
+
 
 class AnswerTests(unittest.TestCase):
     def test_allowed_and_refused(self):

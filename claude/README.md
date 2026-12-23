@@ -6,7 +6,7 @@ You build the game in phases. In each phase the AI does the surrounding work, an
 
 The plugin does not rely on the AI following written rules. A script keeps the state in files of your game, and hooks check your commands and refuse edits. So it works the same way every time, and no step depends on one chat.
 
-Version 0.4.0. See [CHANGELOG.md](CHANGELOG.md) and [the design](docs/design.md).
+Version 0.4.1. See [CHANGELOG.md](CHANGELOG.md) and [the design](docs/design.md).
 
 ## Commands
 
@@ -25,15 +25,16 @@ You type them. The AI cannot start them. Every status, blocked command and closi
 
 You need Claude Code, Python 3.9 or newer as `python` or `python3`, and `bash` (on Windows: Git Bash). The plugin needs no other packages. Git is optional, but the branch of a phase is only checked with it.
 
-Get a copy of this repository, and start Claude Code in your project with it:
+In Claude Code type:
 
 ```text
-claude --plugin-dir <this repository>/claude
+/plugin marketplace add <owner>/guided-learning-workflow
+/plugin install guided-learning@guided-learning-workflow
 ```
 
-Give the option each time you start. This repository has no marketplace entry, so `/plugin install` does not work.
+`<owner>` is the account that holds the repository. You can also start Claude Code with a copy of this repository: `claude --plugin-dir <this repository>/claude`.
 
-Open a new chat. In a project without guided learning the hooks do nothing, so you can load it in all your projects.
+Open a new chat. In a project without guided learning the hooks do nothing, so you can install the plugin for all your projects.
 
 ## The first phase
 

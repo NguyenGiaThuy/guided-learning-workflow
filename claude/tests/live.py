@@ -84,3 +84,6 @@ class Claude:
             return checks.Chat(replies, run.changed, commands, edits)
         finally:
             runner.delete(own)
+
+
+AI = Claude

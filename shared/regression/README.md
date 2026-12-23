@@ -9,7 +9,7 @@ Replays the lines of [the checklist](../rehearsal/checklist.md) in a throwaway p
 
 The chats run with `--permission-mode acceptEdits`; the wrap-up chat runs in `auto`, so that it can save its notes.
 
-`--keep` keeps the throwaway project and names its folder. `--claude <program>` names Claude Code if it is not found.
+`--keep` keeps the throwaway project and names its folder. `--program <program>` (`--claude` alias) names the CLI binary if it is not found. `--jobs <N>` runs up to `N` live `--ai` chats concurrently and prints live progress to stderr (a lighter model such as `gemini-4-hydrogen-high` or `gemini-4-neon-low` finishes much faster than `gemini-4-neon-high`).
 
 ## Outcomes
 

@@ -1,0 +1,14 @@
+{
+  "name": "guided-learning-workflow",
+  "description": "Guided learning for people who build applications with Claude Code.",
+  "owner": {
+    "name": "guided-learning-workflow contributors"
+  },
+  "plugins": [
+    {
+      "name": "guided-learning",
+      "source": "./claude",
+      "description": "A guided learning workflow for development."
+    }
+  ]
+}

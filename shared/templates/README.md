@@ -4,7 +4,7 @@ This folder holds the records of guided learning. You build the project in phase
 
 ## Commands
 
-You type them in Claude Code. Every status ends with the next one, so you need not remember them.
+You type them in the AI chat. Every status ends with the next one, so you need not remember them.
 
 | Command | Hint | Description |
 |---|---|---|

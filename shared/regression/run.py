@@ -1,7 +1,7 @@
 """Replay the rehearsal of the plugin in a throwaway project.
 
     python shared/regression/run.py [--tool claude] [--keep]
-    python shared/regression/run.py --ai claude --model <m> [--claude <program>]
+    python shared/regression/run.py --ai claude --model <m> [--program <program>]
 
 With --ai it also checks what the AI does, and uses your account.
 
@@ -35,13 +35,13 @@ def _load(tool):
     return driver, walk, rehearsal
 
 
-def run_suite(tool="claude", ai=None, workdir=None):
+def run_suite(tool="claude", ai=None, workdir=None, jobs=1, progress=None):
     """The rows of one run; workdir is kept, and a temporary one is deleted."""
     driver, walk, rehearsal = _load(tool)
     folder = Path(workdir or tempfile.mkdtemp(prefix="gl-regression-"))
     try:
         game = walk.Game(driver.Driver(folder / "game"), folder)
-        return walk.walk([c.id for c in rehearsal.checklist()], game, ai)
+        return walk.walk([c.id for c in rehearsal.checklist()], game, ai, jobs=jobs, progress=progress)
     finally:
         if not workdir:
             shutil.rmtree(str(folder), ignore_errors=True)
@@ -54,9 +54,12 @@ def main(argv=None):
     parser.add_argument("--tool", choices=TOOLS, default="claude")
     parser.add_argument("--ai", choices=TOOLS, help="also check what the AI does; uses your account")
     parser.add_argument("--model", help="the model for --ai")
-    parser.add_argument("--claude", help="the program of Claude Code, for --ai claude")
+    parser.add_argument("--program", "--claude", dest="program", help="the program for --ai, if not found on the path")
+    parser.add_argument("--jobs", type=int, default=1, help="live --ai chats to run at once (default 1)")
     parser.add_argument("--keep", action="store_true", help="keep the throwaway project and name its folder")
     args = parser.parse_args(argv)
+    if args.jobs < 1:
+        parser.error("--jobs must be 1 or more")
     if args.ai and not args.model:
         parser.error("--ai needs --model")
     if args.ai and args.ai != args.tool:
@@ -77,11 +80,22 @@ def main(argv=None):
     if args.ai:
         import live
         try:
-            ai = live.Claude(args.model, args.claude)
+            ai = live.AI(args.model, args.program)
         except ValueError as e:
             parser.error(str(e))
+    progress = None
+    if args.ai:
+        def progress(check_id, state, elapsed):
+            if state == "start":
+                sys.stderr.write("[ai] %s ...\n" % check_id)
+            else:
+                sys.stderr.write("[ai] %s: %s (%.1fs)\n" % (check_id, state, elapsed or 0.0))
+            sys.stderr.flush()
+
+        sys.stderr.write("[offline] running %d checklist steps...\n" % len(rehearsal.checklist()))
+        sys.stderr.flush()
     workdir = tempfile.mkdtemp(prefix="gl-regression-") if args.keep else None
-    rows = run_suite(args.tool, ai, workdir)
+    rows = run_suite(args.tool, ai, workdir, jobs=args.jobs, progress=progress)
     print(walk.report(rows))
     if workdir:
         print("Kept: %s" % workdir)

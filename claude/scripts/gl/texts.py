@@ -852,6 +852,14 @@ def setup_settings_by_hand(words):
 
 SETUP_SECTION_ADDED = "Added to CLAUDE.md: the section of guided learning."
 SETUP_SECTION_THERE = "CLAUDE.md has the section of guided learning already and was not changed."
+
+
+def setup_section_added(name="CLAUDE.md"):
+    return "Added to %s: the section of guided learning." % name
+
+
+def setup_section_there(name="CLAUDE.md"):
+    return "%s has the section of guided learning already and was not changed." % name
 _SETUP_KEYS = {
     "docs": "a folder of the {project} for the phase files, like \"Docs/learning\", and not in .claude",
     "code": "a list of code folders of the {project}, like [\"src\"]",
@@ -944,12 +952,12 @@ def rehearsal_short(run, words):
     return "REHEARSAL run %s. This is the fake project, not your %s." % (run, words.project)
 
 
-def rehearsal_rules(run, script, words):
+def rehearsal_rules(run, script, words, runner="bash"):
     return ("REHEARSAL run %s. The project is the folder .claude/learning/rehearsal: every path below is inside it, "
             "also the settings in .claude/learning/project.json. Branch, merge and test results are simulated, with: "
-            "bash \"%s\" rehearse pass | fail | merge | branch [name]. The AI runs that, and \"rehearse "
+            "%s \"%s\" rehearse pass | fail | merge | branch [name]. The AI runs that, and \"rehearse "
             "check <id>\", only when the owner says so. Run no tests, use no git, and leave the real %s alone."
-            % (run, script, words.project))
+            % (run, runner, script, words.project))
 
 
 def rehearsal_not_usable(path):
