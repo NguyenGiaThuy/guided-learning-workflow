@@ -6,7 +6,7 @@ You build the project in phases. In each phase the AI does the surrounding work,
 
 The plugin does not rely on the AI following written rules. A script keeps the state in files of your project (`.guided-learning/`, shared with the Claude Code plugin so one project works with both tools), and lifecycle hooks check your commands and refuse edits.
 
-Version 0.5.0.
+Version 0.5.1.
 
 ## Commands
 

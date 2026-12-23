@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 (2026-12-24)
+
+- Antigravity: the manifest names the repository, so an update checker can find new versions. The README says how to update. Otherwise the plugin is unchanged.
+
 ## 0.5.0 (2026-12-24)
 
 - The data folder of a project is `.guided-learning/` instead of `.claude/learning/`, so it belongs to no AI tool. **A project that was set up before must be moved by hand, else the plugin is off there and protects nothing:** rename `.claude/learning` to `.guided-learning`, and replace `.claude/learning` with `.guided-learning` in `.gitignore` and in the section of `CLAUDE.md`. Phase files stay where they are.
