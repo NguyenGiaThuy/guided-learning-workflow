@@ -6,6 +6,7 @@
   "author": {
     "name": "guided-learning-workflow contributors"
   },
+  "repository": "https://github.com/NguyenGiaThuy/guided-learning-workflow/tree/main/antigravity",
   "suggestedPrompts": [
     "/setup-learning",
     "/start-phase 1",

@@ -40,6 +40,16 @@ Or install directly from GitHub:
 agy plugin install https://github.com/NguyenGiaThuy/guided-learning-workflow/tree/main/antigravity
 ```
 
+### Update
+
+`agy` has no update command. Install from GitHub again, which replaces the old version:
+
+```text
+agy plugin install https://github.com/NguyenGiaThuy/guided-learning-workflow/tree/main/antigravity
+```
+
+Check the version with `agy plugin list`, restart Antigravity and open a new chat. Read [the changelog](../claude/CHANGELOG.md) first: before 0.5.0 the data folder was `.claude/learning/`, and a project that was set up then must be moved by hand.
+
 ### Antigravity App / IDE
 
 Copy (or symlink) the `antigravity/` folder to `~/.gemini/config/plugins/guided-learning`, or register it in your project's `.agents/plugins.json`:
