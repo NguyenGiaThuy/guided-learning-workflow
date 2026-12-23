@@ -1,0 +1,50 @@
+{
+  "status": "build",
+  "carried": [
+    "Weak concept: Game loop",
+    "To do differently: write the numbers down before tuning"
+  ],
+  "planHash": "fbe5c25b19bc1582c6ab0d0398c2745f3a6d8cde5417c344c48451ffdffcb0f5",
+  "branch": "stage-2",
+  "turn": "owner",
+  "part": 0,
+  "tasksDone": [
+    {
+      "part": 0,
+      "index": 0
+    }
+  ],
+  "locked": [
+    "src/Moth.cs"
+  ],
+  "handed": {
+    "1": {
+      "name": "Moth",
+      "path": "src/Moth.cs",
+      "todos": [
+        "1.1",
+        "1.2",
+        "1.3"
+      ]
+    }
+  },
+  "results": {
+    "Unit": {
+      "time": 0,
+      "tests": {
+        "KeeperTests.Walks": "passed",
+        "MothTests.Turns": "passed",
+        "MothTests.Chases": "passed",
+        "MothTests.Rests": "failed"
+      }
+    }
+  },
+  "log": [
+    {
+      "time": "2026-01-20T10:00:00+00:00",
+      "kind": "help",
+      "script": 1,
+      "level": 1
+    }
+  ]
+}

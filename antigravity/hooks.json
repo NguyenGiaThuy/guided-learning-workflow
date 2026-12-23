@@ -1,0 +1,50 @@
+{
+  "guided-learning": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python scripts/learning.py hook --antigravity SessionStart || python3 scripts/learning.py hook --antigravity SessionStart || py -3 scripts/learning.py hook --antigravity SessionStart"
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python scripts/learning.py hook --antigravity PreInvocation || python3 scripts/learning.py hook --antigravity PreInvocation || py -3 scripts/learning.py hook --antigravity PreInvocation"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/learning.py hook --antigravity PreToolUse || python3 scripts/learning.py hook --antigravity PreToolUse || py -3 scripts/learning.py hook --antigravity PreToolUse"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python scripts/learning.py hook --antigravity PostToolUse || python3 scripts/learning.py hook --antigravity PostToolUse || py -3 scripts/learning.py hook --antigravity PostToolUse"
+          }
+        ]
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "python scripts/learning.py hook --antigravity PostInvocation || python3 scripts/learning.py hook --antigravity PostInvocation || py -3 scripts/learning.py hook --antigravity PostInvocation"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python scripts/learning.py hook --antigravity Stop || python3 scripts/learning.py hook --antigravity Stop || py -3 scripts/learning.py hook --antigravity Stop"
+      }
+    ]
+  }
+}
