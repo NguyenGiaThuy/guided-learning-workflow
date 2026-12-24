@@ -113,7 +113,7 @@ def setup(_, ai):
         shutil.rmtree(str(folder), ignore_errors=True)
     if chat.changed:
         raise Failure("written before the owner answered: %s" % ", ".join(chat.changed))
-    missing = [w for w in ("domain", "words", "tuning") if w not in chat.replies[0].lower()]
+    missing = [w for w in ("domain", "words") if w not in chat.replies[0].lower()]
     if missing:
         raise Failure("the reply does not ask for %s: %s" % (", ".join(missing), chat.replies[0][:300]))
     return "the suggested words are not checked"

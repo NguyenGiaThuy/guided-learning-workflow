@@ -509,6 +509,30 @@ class ApproveTests(Base):
             self.assertEqual(len(gaps), 1, gaps)
             self.assertIn('"questions"', gaps[0])
 
+    def test_the_plan_chooses_its_number_of_questions(self):
+        n = len(full_plan()["questions"])
+        for given in ({}, {"questions": n + 4}):   # the number of the plan comes before the setting
+            self.make({2: {"state": {"status": "planning"}, "plan": dict(full_plan(), questionCount=n)}}, settings=given)
+            self.accepted("approve", "2")
+            self.assertEqual(store.read(self.project.state_path(2))["questions"], n)
+        self.assertEqual(self.gaps(dict(full_plan(), questionCount=n + 1)).count('"questionCount" in the plan asks for'), 1)
+
+    def test_the_number_of_questions_of_a_plan_must_be_usable(self):
+        for bad in (0, 21, True, "5", 2.5, None):
+            self.assertIn(texts.GAP_PLAN_QUESTIONS, self.gaps(dict(full_plan(), questionCount=bad)), bad)
+
+    def test_a_changed_plan_can_change_its_number_of_questions(self):
+        p = full_plan()
+        n = len(p["questions"])
+        self.planning(dict(p, questionCount=n))
+        self.accepted("approve", "2")
+        more = dict(p, questionCount=n, questions=p["questions"] + [dict(p["questions"][0], id="extra")])
+        self.put_plan(more)
+        self.refused("approve", "2 change: one more question")
+        self.put_plan(dict(more, questionCount=n + 1))
+        self.accepted("approve", "2 change: one more question")
+        self.assertEqual(self.data()["questions"], n + 1)
+
     def test_no_setting_means_no_count(self):
         self.make({2: {"state": {"status": "planning"}, "plan": full_plan()}})
         self.assertEqual(plan.plan_gaps(self.project, 2), [])

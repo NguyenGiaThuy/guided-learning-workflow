@@ -239,8 +239,7 @@ def start_skip(sandbox):
 @step("setup")
 def setup(sandbox):
     folder = sandbox.empty_folder()
-    given = {"domain": "web backend in Python", "words": {"project": "service", "targets": "performance"},
-             "tuning": False}
+    given = {"domain": "web backend in Python", "words": {"project": "service", "targets": "performance"}}
     ok, text = sandbox.driver.setup(folder, dict(SETTINGS, code=["."], extensions=[".py"], **given))
     if not ok:
         raise Failure("setup refused: %s" % text)

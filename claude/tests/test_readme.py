@@ -58,10 +58,10 @@ if __name__ == "__main__":
 
 
 class FieldTests(unittest.TestCase):
-    def test_readme_documents_the_three_settings(self):
+    def test_readme_documents_the_settings_and_the_choices_of_a_phase(self):
         text = read("README.md")
         self.assertIn("## Your field", text)
-        for key in ("`domain`", "`words`", "`tuning`"):
+        for key in ("`domain`", "`words`", "`tuning`", "`questionCount`"):
             self.assertIn(key, text)
 
     def test_version_matches_root_version(self):

@@ -6,7 +6,7 @@ You build the project in phases. In each phase the AI does the surrounding work,
 
 The plugin does not rely on the AI following written rules. A script keeps the state in files of your project (`.guided-learning/`, shared with the Claude Code plugin so one project works with both tools), and lifecycle hooks check your commands and refuse edits.
 
-Version 0.5.3.
+Version 0.5.4.
 
 ## Commands
 
@@ -66,8 +66,8 @@ Open a new chat. In a project without guided learning the hooks do nothing, so y
 
 ## The first phase
 
-1. Open your project and type `/setup-learning`. The AI asks for the settings of your project: folders, file extensions, test suites, your background, field (`domain`), words, tuning switch, and question count. It also asks whether to append the guided-learning section to `AGENTS.md`. Then open a new chat to see `Learning hooks: on (0.4.0 ...)`.
-2. Type `/start-phase 1`. Plan concepts, 3 to 5 scripts you will write yourself, targets with numbers (if tuning is on), and questions for the end. No code is written. Check out the branch of the phase before the next step.
+1. Open your project and type `/setup-learning`. The AI asks for the settings of your project: folders, file extensions, test suites, your background, field (`domain`), and words. It also asks whether to append the guided-learning section to `AGENTS.md`. Then open a new chat to see `Learning hooks: on (0.4.0 ...)`.
+2. Type `/start-phase 1`. Plan concepts, 3 to 5 scripts you will write yourself, targets with numbers (if the phase has tuning), and how many questions the end has. No code is written. Check out the branch of the phase before the next step.
 3. Read the plan (`phase-1.plan.json`), without the points of the questions. Type `/approve-phase 1`. The plan is locked. Later you can change it only by hand, with `/approve-phase 1 change: <reason>`.
 4. Type `/build-phase 1`. The AI writes the rest of the project, your scripts as shells with `TODO(owner 1.1)` comments, and tests for them that fail. At the end it hands over, and your scripts are locked against its edits.
 5. Open a new chat and type `/summarize-phase 1`. Write your code in the editor. Ask for help in four levels: a question, a pointer, more pseudo code, the solution in the chat. Remove the owner mark of a test when it passes.
@@ -76,7 +76,7 @@ Open a new chat. In a project without guided learning the hooks do nothing, so y
 
 ## Your field
 
-The workflow works for any code with tests. `/setup-learning` asks for `domain`, `words`, `tuning`, and `questions` (the same settings documented in [claude/README.md](../claude/README.md)). You can also disable tuning for a single phase by setting `"tuning": false` in `phase-N.plan.json`.
+The workflow works for any code with tests. `/setup-learning` asks for `domain` and `words`. `/start-phase` asks in each phase whether it has tuning and how many wrap-up questions it has; the plan holds the answers as `tuning` and `questionCount`. [claude/README.md](../claude/README.md) describes all of them.
 
 ## Rehearsal
 

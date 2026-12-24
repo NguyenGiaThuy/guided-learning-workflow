@@ -6,7 +6,7 @@ You build the project in phases. In each phase the AI does the surrounding work,
 
 The plugin does not rely on the AI following written rules. A script keeps the state in files of your project, and hooks check your commands and refuse edits. So it works the same way every time, and no step depends on one chat.
 
-Version 0.5.3. See [CHANGELOG.md](CHANGELOG.md) and [the design](docs/design.md).
+Version 0.5.4. See [CHANGELOG.md](CHANGELOG.md) and [the design](docs/design.md).
 
 ## Commands
 
@@ -39,7 +39,7 @@ Open a new chat. In a project without guided learning the hooks do nothing, so y
 ## The first phase
 
 1. Open your project in Claude Code and type `/setup-learning`. The AI asks for the settings of your project: folders, file extensions, test suites, your background. Then open a new chat. In the terminal it begins with the status line `Learning hooks: on (0.1.0 ...)`. The VS Code panel does not show that line, so `/summarize-phase` and `/build-phase` begin with it too. If you do not see it, or it says `not running`, the hooks do not run. See "What is not guaranteed".
-2. Type `/start-phase 1`. You plan with the AI: the concepts you want to learn, 3 to 5 scripts you will write yourself, targets with numbers (if tuning is on), and questions for the end. No code is written. Check out the branch of the phase before the next step.
+2. Type `/start-phase 1`. You plan with the AI: the concepts you want to learn, 3 to 5 scripts you will write yourself, targets with numbers (if the phase has tuning), and how many questions the end has. No code is written. Check out the branch of the phase before the next step.
 3. Read the plan (`phase-1.plan.json`), without the points of the questions. Type `/approve-phase 1`. The plan is locked. Later you can change it only by hand, with `/approve-phase 1 change: <reason>`.
 4. Type `/build-phase 1`. The AI writes the rest of the project, your scripts as shells with `TODO(owner 1.1)` comments, and tests for them that fail. At the end it hands over, and your scripts are locked against its edits. A phase may have several parts, each with its own build.
 5. Open a new chat and type `/summarize-phase 1`. You see what is done and what is next. Write your code in the editor. Ask for help when you want it, in four levels: a question, a pointer, more pseudo code, the solution in the chat. Remove the owner mark of a test when it passes. Close the chat whenever you like: the same command goes on from there.
@@ -48,16 +48,17 @@ Open a new chat. In a project without guided learning the hooks do nothing, so y
 
 ## Your field
 
-The workflow works for any code with tests. `/setup-learning` asks for four more settings, with a suggestion for each:
+The workflow works for any code with tests. `/setup-learning` asks for two more settings, with a suggestion for each:
 
 - `domain`: your field in your own words, like `web backend in Go`. The AI writes hints, examples and questions for it.
 - `words`: two words that the texts of the script use: what the project is called (`"project"`, `"app"`, `"service"`) and the word before "targets" (`"performance"`, `"quality"`, `"accuracy"`). Each is one or two words, at most 20 characters.
-- `tuning`: `false` if your field has no numbers worth tuning. A phase then needs no targets and goes from your scripts straight to the wrap-up.
-- `questions`: a number from 1 to 20. Every phase then has exactly that many wrap-up questions in all, and each concept still needs at least one. Left out, a plan needs one or more for each concept.
 
-In a phase you can also leave tuning out: the AI asks while planning, and the plan then says `"tuning": false`. That phase needs no targets and goes from the build to the wrap-up.
+Two things you choose in each phase. The AI asks while planning, and the plan holds your answer:
 
-A project without them keeps `project`, `performance` and tuning, and no fixed number of questions. You can add them to `.guided-learning/project.json` by hand at any time.
+- `tuning`: `false` for a phase with no numbers worth tuning. It needs no targets and goes from your scripts straight to the wrap-up.
+- `questionCount`: a number from 1 to 20. The phase has exactly that many wrap-up questions in all, and each concept needs at least one.
+
+A project without `words` keeps `project` and `performance`. You can change `.guided-learning/project.json` by hand at any time. It can also hold defaults for all phases: `"tuning": false` leaves tuning out without asking, and `questions` is the number of questions that the AI suggests.
 
 ## Rehearsal
 

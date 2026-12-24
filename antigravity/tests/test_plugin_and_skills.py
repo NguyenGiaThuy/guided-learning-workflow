@@ -172,7 +172,7 @@ class SkillTests(unittest.TestCase):
 
     def test_start_phase_plan_example_keys(self):
         example = json.loads(re.search(r"```json\n(.*?)\n```", read_skill("start-phase"), re.S).group(1))
-        self.assertEqual(set(example), {"phase", "concepts", "parts", "scripts", "targets", "questions"})
+        self.assertEqual(set(example), {"phase", "concepts", "parts", "scripts", "targets", "questionCount", "questions"})
 
 
 class AgentsMdSetupTests(unittest.TestCase):

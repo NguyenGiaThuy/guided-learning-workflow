@@ -205,8 +205,10 @@ class WordsTests(unittest.TestCase):
             'owner scripts (3 to 5, each with path, concept, TODO numbers and tests), parts with tasks, performance targets '
             '(measure, settings, min or max) and wrap-up questions with points. Decisions go to "Notes for later" in '
             'M.\nIf this phase may have no tuning, ask the owner; then set "tuning": false in the plan and leave the '
-            'targets out.\nThe owner accepts the plan with /approve-phase 2, which checks that all of this is there.'))
+            'targets out.\nAsk the owner how many wrap-up questions this phase has in all, from 1 to 20 and at least one for '
+            'each concept. Put the number in the plan as "questionCount".\nThe owner accepts the plan with /approve-phase 2, which checks that all of this is there.'))
         self.assertIn(" quality targets (measure", texts.planning_started(2, "P", "M", APP, True))
+        self.assertIn("Suggest 7, the setting of the project.", texts.planning_started(2, "P", "M", D, True, 7))
 
     def test_score_targets(self):
         self.assertEqual(texts.score_targets(2, 3, D), "Performance: 2/3 targets met.")

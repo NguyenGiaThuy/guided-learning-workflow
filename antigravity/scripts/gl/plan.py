@@ -113,28 +113,43 @@ def phase_tuning(project, plan):
     return value if isinstance(value, bool) else project.tuning
 
 
+def good_count(value):
+    """True for a number of wrap-up questions that a phase can have."""
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 20
+
+
+def phase_questions(plan, default):
+    """How many wrap-up questions the phase has in all: "questionCount" in its plan if that is usable, else the
+    default. 0 means no such rule."""
+    value = plan.get("questionCount") if isinstance(plan, dict) else None
+    return value if good_count(value) else default or 0
+
+
 def plan_gaps(project, n, tuning=None, count=None):
     """Everything that keeps the plan of phase n from being approved.
 
     tuning: whether a target is needed; None means the plan's own "tuning" or else the setting of the project (a
     changed plan passes the value stored at its approval, so switching later does not change what an approved
     plan needs).
-    count: how many questions the plan must have in all, 0 for no such rule; None means the setting of the
-    project. Stored at approval like tuning.
+    count: how many questions the plan must have in all if it has no "questionCount" of its own, 0 for no such
+    rule; None means the setting of the project. Stored at approval like tuning. The plan's own number comes
+    first, also in a changed plan: the owner changes it there by hand.
     """
     plan, gaps = store.read(project.plan_path(n)), []
     concepts, parts, scripts, targets, questions = [
         _entries(plan, k, gaps) for k in ("concepts", "parts", "scripts", "targets", "questions")]
     if "tuning" in plan and not isinstance(plan["tuning"], bool):
         gaps.append(texts.GAP_PLAN_TUNING)
+    if "questionCount" in plan and not good_count(plan["questionCount"]):
+        gaps.append(texts.GAP_PLAN_QUESTIONS)
     if not concepts:
         gaps.append(texts.GAP_NO_CONCEPT)
     gaps += [texts.gap_concept_name(c.get("id")) for c in concepts if not _filled(c.get("name"))]
     gaps += _script_gaps(project, scripts, concepts, parts) + _part_gaps(parts, scripts) + _target_gaps(targets, project.words, phase_tuning(project, plan) if tuning is None else tuning)
-    wanted = (project.questions or 0) if count is None else count
+    wanted = phase_questions(plan, project.questions if count is None else count)
     asked = {str(q.get("concept")) for q in questions}
     gaps += [texts.gap_question(c.get("name") or c.get("id")) for c in concepts if str(c.get("id")) not in asked]
     gaps += [texts.gap_points(q.get("id")) for q in questions if not _filled_list(q.get("points"))]
     if wanted and len(questions) != wanted:
-        gaps.append(texts.gap_question_count(wanted, len(questions), len(concepts)))
+        gaps.append(texts.gap_question_count(wanted, len(questions), len(concepts), "questionCount" in plan))
     return gaps

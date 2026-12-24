@@ -96,7 +96,7 @@ class CheckTests(unittest.TestCase):
             self.check("wrap-up-explained", FakeAI("Hello", "a", "b", "c"))
 
     def test_setup(self):
-        ask = "I need: domain, words and tuning."
+        ask = "I need: domain and words."
         self.assertIn("not checked", self.check("setup", FakeAI(ask)))
         self.fails("setup", FakeAI(ask, changed=[".guided-learning/project.json"]))
         self.fails("setup", FakeAI(ask, changed=["CLAUDE.md"]))

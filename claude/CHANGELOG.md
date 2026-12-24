@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.4 (2026-12-24)
+
+- You choose the number of wrap-up questions in each phase: `/start-phase` asks, the plan holds it as `questionCount`, and `/approve-phase` checks it.
+- `/setup-learning` no longer asks about tuning or the number of questions. A project that has `tuning` or `questions` in `project.json` keeps them: `questions` is now the number the AI suggests, and it counts for a plan without `questionCount`.
+
 ## 0.5.3 (2026-12-24)
 
 - You may skip the lessons and the two process sentences of the wrap-up, all or some. The AI says so when it asks, and `phase-N.md` holds `skipped` in their place. A skipped "Differently" is not carried to the next phase.

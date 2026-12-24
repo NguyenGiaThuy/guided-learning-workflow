@@ -209,7 +209,7 @@ class PlanExampleTests(unittest.TestCase):
     def test_the_plan_in_the_skill_has_every_key_the_check_wants(self):
         example = json.loads(re.search(r"```json\n(.*?)\n```", read("start-phase"), re.S).group(1))
         full = helpers.full_plan()
-        self.assertEqual(set(example), set(full))
+        self.assertEqual(set(example), set(full) | {"questionCount"})   # optional: the choice of the owner
         for key in ("concepts", "parts", "scripts", "targets", "questions"):
             self.assertEqual(set(example[key][0]), set(full[key][0]), key)
 
@@ -254,15 +254,20 @@ if __name__ == "__main__":
 
 
 class FieldTests(unittest.TestCase):
-    """The field of the project, its words and the tuning switch, in what the AI reads."""
+    """The field of the project, its words and the choices of a phase, in what the AI reads."""
 
     def test_setup_asks_for_the_new_settings(self):
         text = read("setup-learning")
-        for key in ("domain", "words", "tuning", "questions"):
+        for key in ("domain", "words"):
             self.assertRegex(text, r"(?m)^   \| `%s` \|" % key)
         example = json.loads(re.search(r"```json\n(.*?)```", text, re.S).group(1))
-        self.assertEqual(set(example) & {"domain", "words", "tuning", "questions"},
-                         {"domain", "words", "tuning", "questions"})
+        self.assertEqual(set(example) & {"domain", "words", "tuning", "questions"}, {"domain", "words"})
+        self.assertNotRegex(text, r"\| `(tuning|questions)` \|")
+
+    def test_start_phase_asks_for_the_number_of_questions(self):
+        self.assertIn("Ask the owner how many this phase has in all", read("start-phase"))
+        example = json.loads(re.search(r"```json\n(.*?)```", read("start-phase"), re.S).group(1))
+        self.assertEqual(example["questionCount"], len(example["questions"]))
 
     def test_skills_use_neutral_words(self):
         places = [SKILLS / d / "SKILL.md" for d in sorted(p.name for p in SKILLS.iterdir())]

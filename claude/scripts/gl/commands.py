@@ -4,7 +4,7 @@ import re
 from collections import namedtuple
 
 from . import render, results, scan, scorecard, state, store, texts, version
-from .plan import part_scripts, phase_tuning, plan_gaps
+from .plan import part_scripts, phase_questions, phase_tuning, plan_gaps
 from .project import norm
 
 Outcome = namedtuple("Outcome", "ok text")
@@ -275,6 +275,7 @@ def _accept_change(project, n, data, reason):
     data.setdefault("changes", []).append({"time": store.now(), "reason": reason,
                                            "from": data.get("planHash"), "to": new})
     data["planHash"] = new
+    data["questions"] = phase_questions(plan, data.get("questions", 0))
     work = state.work_hash(plan)
     if data.get("workHash") != work:
         data.pop("reached", None)
@@ -301,7 +302,7 @@ def _approve(project, n, rest):
             plan = store.read(project.plan_path(n))
             data.update(status="build", planHash=store.file_hash(project.plan_path(n)), branch=_branch(project),
                         workHash=state.work_hash(plan), tuning=phase_tuning(project, plan),
-                        questions=project.questions or 0)
+                        questions=phase_questions(plan, project.questions))
             count = len(plan["scripts"])
             lines[:] = [texts.approved(n)] + ([texts.few_scripts_note(count)] if count < 3 else [])
         else:

@@ -32,8 +32,8 @@ A phase is whatever the project calls a stage or milestone.
 Before any code of the phase, the plan file gets, and the owner approves:
 - **Concepts** the phase teaches.
 - **Owner scripts:** ✓ the core script of each concept, 3 to 5 in all. For each: path, concept, TODO numbers, names of its tests.
-- **Performance targets:** ✓ each with a number or range, how it is measured, and the settings that influence it. With `"tuning": false` in `project.json` a phase needs none; then it has no tuning, and the status and scorecard leave the tune step and the lines of performance and prediction out. Targets that a plan has anyway work as always.
-- **Wrap-up questions,** at least one per concept, with the points an answer must contain.
+- **Performance targets:** ✓ each with a number or range, how it is measured, and the settings that influence it. The owner chooses in each phase whether it has tuning. With `"tuning": false` in the plan (or in `project.json`, for all phases) a phase needs none; then it has no tuning, and the status and scorecard leave the tune step and the lines of performance and prediction out. Targets that a plan has anyway work as always.
+- **Wrap-up questions,** at least one per concept, as many in all as the owner chooses for the phase (`questionCount` in the plan), with the points an answer must contain.
 
 ### 2. Build
 - ✓ The AI writes each owner script as a shell: fields, signatures, and `// TODO(owner S.T)` (script S, step T) with pseudo code and hints. It compiles and does nothing harmful. The comment style follows the language.
@@ -72,7 +72,7 @@ All are typed by the owner and are `disable-model-invocation`, so the AI cannot 
 
 | Command | What it does |
 |---|---|
-| `/setup-learning` | Asks for the settings of the project, including its field, its words and the tuning switch, writes `project.json` and the other files below |
+| `/setup-learning` | Asks for the settings of the project, including its field and its words, writes `project.json` and the other files below |
 | `/start-phase [N]` | Checks that phase N-1 is done or skipped. Blocks otherwise and lists what is open. `/start-phase N skip: <reason>` records the skip and carries open items over. Then planning starts. Phase 1 has no check. |
 | `/approve-phase [N]` | Checks that the plan is complete, and locks it. Status becomes `build`. Nothing is built yet. |
 | `/build-phase [N]` | The AI starts or resumes its work: shells, tests, and everything else that is not the owner's. Blocked before approval, and while it is the owner's turn. |
@@ -193,7 +193,7 @@ In a project, written by `/setup-learning`:
 
 | File | Content | In git |
 |---|---|---|
-| `.guided-learning/project.json` | code folders, file extensions, TODO and test marks, suites and their result format, folder for phase files, the owner's background; optional: `domain` (the field, for the AI), `words` (`{"project": "project", "targets": "performance"}` by default, used by every fixed text), `tuning` (`true` by default) | yes |
+| `.guided-learning/project.json` | code folders, file extensions, TODO and test marks, suites and their result format, folder for phase files, the owner's background; optional: `domain` (the field, for the AI), `words` (`{"project": "project", "targets": "performance"}` by default, used by every fixed text), and as defaults for all phases `tuning` (`true` by default) and `questions` (the suggested number of wrap-up questions) | yes |
 | `.guided-learning/config.json` | `{ "rehearsal": false }` | no |
 | `.guided-learning/local/`, `rehearsal/`, `rehearsal-reports/` | state of this machine, rehearsal | no |
 | `<docs>/learning/phase-N.plan.json` | concepts, owner scripts, targets, questions and points. Locked after approval, with its hash | yes |

@@ -31,6 +31,7 @@ Read the plan and `phase-N.md` first: the planning may have begun in another cha
               "todos": ["1.1", "1.2"], "tests": ["WorkerTests.Picks"]}],
  "targets": [{"id": "jobs", "text": "Jobs done per minute", "measure": "20 test runs",
               "settings": ["Worker.speed"], "min": 40, "max": 60}],
+ "questionCount": 1,
  "questions": [{"id": "q1", "concept": "states", "text": "How does it choose a queue?",
                 "points": ["shortest", "within the limit"]}]}
 ```
@@ -40,7 +41,7 @@ Read the plan and `phase-N.md` first: the planning may have begun in another cha
 - **parts**: AI work, then the owner scripts it prepares. Each part has at least one task, and each script is in exactly one part. A part is as much as the AI builds in one go. The last part may have no scripts.
 - **tuning**: if `tuning` in `project.json` is not false, ask the owner whether this phase has tuning. If not, set `"tuning": false` at the top level of the plan and leave `targets` empty.
 - **targets**: only when the phase has tuning (`tuning` in `project.json` is not false and the plan does not say `"tuning": false`); then at least one, named with the word `targets` of `words` (default: performance targets). Each has a measure, the settings that influence it, and `min` or `max` or both, as numbers. Set them now, not after seeing a result.
-- **questions**: at least one per concept, for the wrap-up. If `questions` in `project.json` is a number, the plan has exactly that many in all. Each has points that an answer must contain. Agree on the questions. Write the points without showing them: the owner should not read them before the wrap-up.
+- **questions**: at least one per concept, for the wrap-up. Ask the owner how many this phase has in all, from 1 to 20. Suggest `questions` of `project.json` if it is there, else 5, or fewer for a short phase, and never fewer than the concepts. Put the number in the plan as `questionCount`: the approval checks that the plan has exactly that many. Each has points that an answer must contain. Agree on the questions. Write the points without showing them: the owner should not read them before the wrap-up.
 
 Put decisions, surprises and open questions under *Notes for later* in `phase-N.md`.
 
