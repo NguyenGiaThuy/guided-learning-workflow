@@ -161,7 +161,8 @@ class SkillTests(unittest.TestCase):
     def test_pedagogical_rules_preserved(self):
         text = " ".join(read_skill("summarize-phase").split())
         for phrase in ("`I don't know`", "second hint", "After the third miss", "`After the explanation:`",
-                       "`explained`", "may be a copy", "one owner script", "git history",
+                       "`explained`", "may be a copy", "ask the owner to choose",
+                       "`After the explanation: went on without saying it back`", "do not ask again", "one owner script", "git history",
                        "Before the first tweak", "a failing owner test sends the phase back to build",
                        "commit their code", "after `/finish-phase N`", "before the merge",
                        "Notes go there", "`log note`"):

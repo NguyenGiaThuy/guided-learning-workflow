@@ -84,7 +84,8 @@ class PhaseFile:
         return _filled(self._sections.get(("answers", _key(question)), []))
 
     def explained(self, question):
-        """The owner's words after "After the explanation:" in the answer, or "" if there are none."""
+        """The text after "After the explanation:" in the answer, or "" if there is none: the owner's
+        words, or the note that they went on without saying it back."""
         lines = self._sections.get(("answers", _key(question)), [])
         for i, line in enumerate(lines):
             m = _EXPLAINED.match(line)

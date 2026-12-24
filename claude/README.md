@@ -6,7 +6,7 @@ You build the project in phases. In each phase the AI does the surrounding work,
 
 The plugin does not rely on the AI following written rules. A script keeps the state in files of your project, and hooks check your commands and refuse edits. So it works the same way every time, and no step depends on one chat.
 
-Version 0.5.1. See [CHANGELOG.md](CHANGELOG.md) and [the design](docs/design.md).
+Version 0.5.2. See [CHANGELOG.md](CHANGELOG.md) and [the design](docs/design.md).
 
 ## Commands
 
@@ -43,7 +43,7 @@ Open a new chat. In a project without guided learning the hooks do nothing, so y
 3. Read the plan (`phase-1.plan.json`), without the points of the questions. Type `/approve-phase 1`. The plan is locked. Later you can change it only by hand, with `/approve-phase 1 change: <reason>`.
 4. Type `/build-phase 1`. The AI writes the rest of the project, your scripts as shells with `TODO(owner 1.1)` comments, and tests for them that fail. At the end it hands over, and your scripts are locked against its edits. A phase may have several parts, each with its own build.
 5. Open a new chat and type `/summarize-phase 1`. You see what is done and what is next. Write your code in the editor. Ask for help when you want it, in four levels: a question, a pointer, more pseudo code, the solution in the chat. Remove the owner mark of a test when it passes. Close the chat whenever you like: the same command goes on from there.
-6. When your scripts are done, `/summarize-phase 1` goes on with the tuning, if the phase has targets. You change the numbers and say before each run what you expect. Then comes the wrap-up: you answer the questions in your own words, the AI names what is missing, and you write the lessons. If you still miss it after two hints, the AI explains and you say it back in your own words. Such a concept shows as `explained` and is carried to the next phase.
+6. When your scripts are done, `/summarize-phase 1` goes on with the tuning, if the phase has targets. You change the numbers and say before each run what you expect. Then comes the wrap-up: you answer the questions in your own words, the AI names what is missing, and you write the lessons. If you still miss it after two hints, the AI explains, and you choose: say it back in your own words, or go on. Such a concept shows as `explained` and is carried to the next phase.
 7. Type `/finish-phase 1`. It lists what is open, or closes the phase and shows the closing text. Closing changes the two phase files (`phase-1.json` and `phase-1.md`), so commit them now. Merge the branch, open a new chat and type `/start-phase 2`.
 
 ## Your field

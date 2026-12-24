@@ -281,7 +281,7 @@ def rating_missing(concept):
 
 
 def explanation_missing(concept):
-    return "Concept %s: your restatement after the explanation is missing." % concept
+    return "Concept %s: after the explanation, neither your restatement nor your choice to go on is saved." % concept
 
 
 def summary_missing(concept):

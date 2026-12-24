@@ -1399,6 +1399,11 @@ class FinishTests(Base):
                    "I don't know.\nAfter the explanation: it takes the shortest queue within the limit."))
         self.accepted("finish", "2")
 
+    def test_explained_and_went_on_finishes(self):
+        self.ready({"log": self.EXPLAINED}, md=self.md("It takes the shortest queue within the limit.",
+                   "I don't know.\nAfter the explanation: went on without saying it back"))
+        self.accepted("finish", "2")
+
     def test_explained_without_a_restatement(self):
         self.alone(texts.explanation_missing("Worker states"), {"log": self.EXPLAINED})
 

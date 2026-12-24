@@ -145,7 +145,9 @@ class RuleTests(unittest.TestCase):
 
     def test_three_tries_then_an_explanation(self):
         self.says("summarize-phase", "`I don't know`", "second hint", "After the third miss",
-                  "`After the explanation:`", "`explained`", "may be a copy")
+                  "`After the explanation:`", "`explained`", "may be a copy",
+                  "ask the owner to choose", "`After the explanation: went on without saying it back`", "do not ask again")
+        self.assertNotIn("ask again until", read("summarize-phase"))
         self.assertNotIn("can't yet", read("summarize-phase"))
 
     def test_a_tweak_is_about_the_target_and_not_the_setting(self):

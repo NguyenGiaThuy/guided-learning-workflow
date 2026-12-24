@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 (2026-12-24)
+
+- After the explanation in the wrap-up, the AI asks whether you want to say it back in your own words or go on. Before, it asked until you said it back. Both are rated `explained`, and `phase-N.md` notes when you went on.
+
 ## 0.5.1 (2026-12-24)
 
 - Antigravity: the manifest names the repository, so an update checker can find new versions. The README says how to update. Otherwise the plugin is unchanged.
