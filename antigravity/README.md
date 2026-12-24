@@ -6,7 +6,7 @@ You build the project in phases. In each phase the AI does the surrounding work,
 
 The plugin does not rely on the AI following written rules. A script keeps the state in files of your project (`.guided-learning/`, shared with the Claude Code plugin so one project works with both tools), and lifecycle hooks check your commands and refuse edits.
 
-Version 0.5.2.
+Version 0.5.3.
 
 ## Commands
 
@@ -71,7 +71,7 @@ Open a new chat. In a project without guided learning the hooks do nothing, so y
 3. Read the plan (`phase-1.plan.json`), without the points of the questions. Type `/approve-phase 1`. The plan is locked. Later you can change it only by hand, with `/approve-phase 1 change: <reason>`.
 4. Type `/build-phase 1`. The AI writes the rest of the project, your scripts as shells with `TODO(owner 1.1)` comments, and tests for them that fail. At the end it hands over, and your scripts are locked against its edits.
 5. Open a new chat and type `/summarize-phase 1`. Write your code in the editor. Ask for help in four levels: a question, a pointer, more pseudo code, the solution in the chat. Remove the owner mark of a test when it passes.
-6. When your scripts are done, `/summarize-phase 1` goes on with the tuning, if the phase has targets. Then comes the wrap-up: you answer the questions in your own words, the AI names what is missing, and you write the lessons. After two hints and a third miss, the AI explains, and you choose: say it back in your own words, or go on. Both are rated `explained`.
+6. When your scripts are done, `/summarize-phase 1` goes on with the tuning, if the phase has targets. Then comes the wrap-up: you answer the questions in your own words, the AI names what is missing, and you write the lessons, or skip them. After two hints and a third miss, the AI explains, and you choose: say it back in your own words, or go on. Both are rated `explained`.
 7. Type `/finish-phase 1`. Commit the updated phase files (`phase-1.json` and `phase-1.md`), merge the branch, open a new chat and type `/start-phase 2`.
 
 ## Your field

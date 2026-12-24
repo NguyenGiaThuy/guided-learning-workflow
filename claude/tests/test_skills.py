@@ -150,6 +150,9 @@ class RuleTests(unittest.TestCase):
         self.assertNotIn("ask again until", read("summarize-phase"))
         self.assertNotIn("can't yet", read("summarize-phase"))
 
+    def test_lessons_and_process_may_be_skipped(self):
+        self.says("summarize-phase", "the owner may skip any or all of these", "`- skipped`", "Never skip for the owner")
+
     def test_a_tweak_is_about_the_target_and_not_the_setting(self):
         self.says("summarize-phase", "`predicted`: where the owner expects the measured value of the target to go",
                   "`before`, `after`: that measured value, before and after the change. Never the value of the setting")

@@ -72,7 +72,7 @@ def build_owners_turn(sandbox):
 def finish_early(sandbox):
     sandbox.owner_types("finish-phase").refused(texts.not_finished(2), *_listed(
         "Owner 1 Worker: 1 TODO left.", "Owner 2 Queue: 2 TODOs left.", "Suite Unit has failing tests",
-        "Target throughput", "Concept Worker states", "Lessons: 0 written", 'Process: "Differently:" is empty.'))
+        "Target throughput", "Concept Worker states", "Lessons: 0 written", 'Process: "Differently:" is empty'))
     _ticked(sandbox, "finish-early")
 
 

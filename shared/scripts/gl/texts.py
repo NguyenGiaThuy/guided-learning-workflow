@@ -289,11 +289,11 @@ def summary_missing(concept):
 
 
 def lessons_count(count):
-    return "Lessons: %d written, 3 to 5 are needed." % count
+    return "Lessons: %d written, 3 to 5 are needed, or \"- skipped\"." % count
 
 
-SURPRISED_MISSING = "Process: \"Surprised me:\" is empty."
-DIFFERENTLY_MISSING = "Process: \"Differently:\" is empty."
+SURPRISED_MISSING = "Process: \"Surprised me:\" is empty. Write it, or \"skipped\"."
+DIFFERENTLY_MISSING = "Process: \"Differently:\" is empty. Write it, or \"skipped\"."
 
 
 # --- commands: refusals and replies ----------------------------------------------------------

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3 (2026-12-24)
+
+- You may skip the lessons and the two process sentences of the wrap-up, all or some. The AI says so when it asks, and `phase-N.md` holds `skipped` in their place. A skipped "Differently" is not carried to the next phase.
+
 ## 0.5.2 (2026-12-24)
 
 - After the explanation in the wrap-up, the AI asks whether you want to say it back in your own words or go on. Before, it asked until you said it back. Both are rated `explained`, and `phase-N.md` notes when you went on.

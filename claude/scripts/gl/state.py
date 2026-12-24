@@ -418,7 +418,7 @@ def _wrap_items(project, n, plan, data):
               if rated.get(cid) == texts.EXPLAINED
               and not any(md.explained(q) for c, q in asked if c == cid)]
     items += [texts.summary_missing(name) for _, name in concepts if not md.summary(name)]
-    if not 3 <= len(md.lessons) <= 5:
+    if not 3 <= len(md.lessons) <= 5 and not any(markdown.is_skipped(x) for x in md.lessons):
         items.append(texts.lessons_count(len(md.lessons)))
     if not md.surprised:
         items.append(texts.SURPRISED_MISSING)
@@ -428,11 +428,12 @@ def _wrap_items(project, n, plan, data):
 
 
 def carry_over(project, n):
-    """(names of the weak concepts, the "Differently" text) of phase n, for the phase after it."""
+    """(names of the weak concepts, the "Differently" text, "" if skipped) of phase n, for the phase after it."""
     plan, data = store.read(project.plan_path(n)), store.read(project.state_path(n))
     rated = ratings(data)
     weak = [c.get("name", "") for c in plan.get("concepts", []) if rated.get(str(c.get("id"))) in (texts.WITH_HELP, texts.EXPLAINED)]
-    return weak, markdown.load(project.md_path(n)).differently
+    differently = markdown.load(project.md_path(n)).differently
+    return weak, "" if markdown.is_skipped(differently) else differently
 
 
 def _other_scripts(project, n):

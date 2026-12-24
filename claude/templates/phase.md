@@ -14,7 +14,7 @@
 
 ## Lessons
 
-<!-- 3 to 5 list items. At least one is about the process, and one is something to do differently. -->
+<!-- 3 to 5 list items. At least one is about the process, and one is something to do differently. To skip: "- skipped". -->
 
 ## Process
 

@@ -7,11 +7,17 @@ _FENCE = re.compile(r"^ {0,3}(```(?=`*[^`]*$)|~~~)")   # ```x``` on one line is 
 _ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])(?:\s+(.*))?$")
 _PROCESS = re.compile(r"^\s*(?:[-*+]\s+)?[*_]*(surprised me|differently)[*_]*\s*:\s*[*_]*\s*(.*)$", re.I)
 _EXPLAINED = re.compile(r"^\s*(?:[-*+]\s+)?[*_]*after the explanation[*_]*\s*:\s*[*_]*\s*(.*)$", re.I)
+_SKIPPED = re.compile(r"^[*_`(]*skipped[*_`).]*$", re.I)
 _PLACEHOLDER = re.compile(r"^<[^<>]*>$")
 
 
 def _key(text):
     return " ".join(str(text).split()).casefold()
+
+
+def is_skipped(text):
+    """True for the word "skipped" alone: the owner chose not to write this lesson or sentence."""
+    return bool(_SKIPPED.match(text.strip()))
 
 
 def _is_text(line):

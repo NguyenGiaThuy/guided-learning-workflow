@@ -53,7 +53,7 @@ In this order, so that the owner's answers come first:
 2. The AI names the points that are missing, and asks again.
 3. The AI rates each concept by the points: *on my own* (all without a hint), *with help* (all after hints), *explained* (at least one question needed the AI's explanation after the third miss; the owner then chose to say it back or to go on).
 4. The AI writes the **concept summary**: the idea and its usual name, how this project does it, what it resembles in the owner's background, the alternative not chosen, something that went wrong here.
-5. The owner gives 3 to 5 **lessons**, at least one about the process and one thing to do differently.
+5. The owner gives 3 to 5 **lessons**, at least one about the process and one thing to do differently, and the two process sentences. The owner may skip any of these; `skipped` is saved in their place.
 6. The script fills in the scorecard.
 
 | Scorecard | Measure |
@@ -144,7 +144,7 @@ Then: tune (0 of 5 targets), wrap-up
 - No `TODO(owner)` and no owner mark of this phase is left. Every suite named in `project.json` has recorded results that are newer than the last code change and all pass.
 - Every target has a measured value that meets it, or a written reason.
 - Every concept has an answer, and a rating of at least *with help*, or *explained* with the owner's restatement or the note that they went on without it.
-- The concept summary has an entry for each concept. There are 3 to 5 lessons. Both process sentences are there.
+- The concept summary has an entry for each concept. There are 3 to 5 lessons, and both process sentences are there, or `skipped` stands in their place.
 
 Then it prints once, and starts nothing:
 

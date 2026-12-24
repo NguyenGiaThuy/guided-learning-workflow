@@ -18,7 +18,7 @@
  "scripts/gl/commands.py": "9a86e2ebe569d9c91f690f2f4de6e18e54e3904a8cba83c0d1b386360e9e60f5",
  "scripts/gl/hooks.py": "d303e03920df12a83e52bdba9c37b39233a503c1de509c87f7797c75a38bd113",
  "scripts/gl/log.py": "f11cc12d43bcf32621c5382abe90ee52bf969075b38a44eac76de3f42a0890cd",
- "scripts/gl/markdown.py": "c5af5a92f62cc70281c9b6f32c58d0f58d94bbed8e4c8661bcbe9ac6ea639b0a",
+ "scripts/gl/markdown.py": "4cdccd15b4cfe8da32dcd9b544210b75e3a6797c410c06663db73308f0791696",
  "scripts/gl/plan.py": "523137809e20ff33775ca483f2b79f7971bda226c44b330e6a8033395a28e7c3",
  "scripts/gl/project.py": "98be736a55e315c952b7fd1f67f018459ecd3725513c60d52ac6b46d3c9781a6",
  "scripts/gl/rehearsal.py": "0b3db51f212da492edad53aa1a8783dd43cf6c9acc535d0790eceae4875b91fc",
@@ -28,14 +28,14 @@
  "scripts/gl/scorecard.py": "e124d9cdc67aa966b33a0daaea0ce0c0b01fdee9fda714741c1417a193d0b5ca",
  "scripts/gl/settings.py": "1def913e5a670494d0e9a0b7b93251ce451dea8612150e9b0d62597639bd582a",
  "scripts/gl/setup.py": "06e07e9cc451122073dd5ba48656766934a95f86e392aa204771ccc5e0f64a22",
- "scripts/gl/state.py": "c7cfe83bf6cb788c9cd55f8652dfe24cfe0ca80d0a88878ba57a6f19d99a6ac8",
+ "scripts/gl/state.py": "a9ee3e48dad22505da7902292cf1a35810023e05176b52b96007c9ecf34e3d2e",
  "scripts/gl/store.py": "11b1351db64cc5243f039884ad7e89c0382fbc286b440f8787a00885d65016c6",
- "scripts/gl/texts.py": "0e429bdd73d15362090d1ee17bcf13cf95e9c5b6038dd8a2c836d894891176b9",
+ "scripts/gl/texts.py": "233b283e1db4ff6a4769aee9e9eb12b970ed924ada269110f837d167a4537c2d",
  "scripts/gl/version.py": "c4a4e85f358564dbbd1ef58d353a0c4f49de77703eb56670d9d2c819ea3c4690",
  "scripts/learning.py": "5897c4c3cd59fb3f53289a891ef7853fea5dec6bbcb346beca1dd5146145d5ea",
  "scripts/run.sh": "0bd11a9980a1bd096954e9874f7cd2734391cf7d4fb38507222f8b07e3e508d5",
  "templates/README.md": "af74865fe098bcde23c71d3318ddd608a9154da6b85471bc0e4aded41fa88059",
  "templates/claude-md-section.md": "a6ef3cbc2ad3c7a019bec820818b00025e3d4d1c3a04b2f43e093f6c59276c5b",
  "templates/gitignore.txt": "39fd58766b5746ae60e4f0faaae9e0b256080160f74a405c1c8f4c0d9be7281e",
- "templates/phase.md": "1852477f3408e394ae05880911780489ae225c18fdfabede0fdcf36f4a361ef7"
+ "templates/phase.md": "a246cf9a7c85fd3b2c67bef7f9a8e76032aa5e4246c66f6168758657cd9c745b"
 }

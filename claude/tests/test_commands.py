@@ -1414,6 +1414,17 @@ class FinishTests(Base):
         self.alone(texts.lessons_count(2), md=self.md("- three\n"))
         self.alone(texts.lessons_count(6), md=self.md("- three\n", "- three\n- 4\n- 5\n- 6\n"))
 
+    def test_skipped_lessons_and_process_finish_and_are_not_carried(self):
+        md = (self.md("- three\n", "- skipped\n").replace(" the tests came first", " Skipped.")
+              .replace(" start smaller", " skipped"))
+        self.ready(md=md)
+        out = commands.run(self.project, "finish", "2")
+        self.assertTrue(out.ok, out.text)
+        self.assertIn("| nothing", out.text)
+
+    def test_a_lesson_that_mentions_skipped_is_no_skip(self):
+        self.alone(texts.lessons_count(1), md=self.md("- one\n- two\n- three\n", "- I skipped the tests\n"))
+
     def test_process_surprised_missing(self):
         self.alone(texts.SURPRISED_MISSING, md=self.md(" the tests came first"))
 

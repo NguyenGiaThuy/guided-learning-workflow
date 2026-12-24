@@ -162,7 +162,9 @@ class SkillTests(unittest.TestCase):
         text = " ".join(read_skill("summarize-phase").split())
         for phrase in ("`I don't know`", "second hint", "After the third miss", "`After the explanation:`",
                        "`explained`", "may be a copy", "ask the owner to choose",
-                       "`After the explanation: went on without saying it back`", "do not ask again", "one owner script", "git history",
+                       "`After the explanation: went on without saying it back`", "do not ask again",
+                       "the owner may skip any or all of these", "`- skipped`", "Never skip for the owner",
+                       "one owner script", "git history",
                        "Before the first tweak", "a failing owner test sends the phase back to build",
                        "commit their code", "after `/finish-phase N`", "before the merge",
                        "Notes go there", "`log note`"):
