@@ -17,10 +17,21 @@ from .project import LEARNING, inside, norm
 REHEARSAL_FILES = (LEARNING / "rehearsal").as_posix() + "/"
 EDIT_TOOLS = {"Edit": "file_path", "Write": "file_path", "MultiEdit": "file_path",
               "NotebookEdit": "notebook_path"}
+READ_ONLY_TOOLS = frozenset({
+    # Antigravity
+    "read_file", "list_plugin_accounts", "update_focus", "update_steps",
+    "search_web", "search_marketplace", "view_file", "view_file_outline",
+    "view_code_item", "find_by_name", "grep_search", "list_dir",
+    "list_resources", "read_resource", "ask_question",
+    # Claude Code
+    "Read", "Grep", "Glob", "LS", "WebFetch", "WebSearch",
+    "TodoRead", "ListMcpResourcesTool", "ReadMcpResourceTool",
+})
 POST_EVENTS = ("PostToolUse", "PostToolUseFailure")
 MAX_TRIES = 3
 DAY = 24 * 3600
 _NOTE_WAIT = 2.0    # seconds to wait for a script that is just writing a phase file
+_NOTE_LOCK_WAIT = 5.0    # extended deadline while the .lock file is still held
 _NOTE_PAUSE = 0.01
 
 # One file the hooks compare before and after a tool call: its name relative to the chat's project,
@@ -275,6 +286,8 @@ def _note_refusal(found, p, kind, data):
 
 
 def _pre_tool_use(found, data, cwd):
+    if data.get("tool_name") in READ_ONLY_TOOLS:
+        return None
     target = _edited_file(data, cwd)
     refused = _refuse_edit(found, data, target) if target else None
     if refused is None:
@@ -401,7 +414,9 @@ def _noted(note):
 def _by_script(path, note):
     """True if the file is as the script left it. The note comes a moment after the file, so a
     script that is just writing is waited for."""
-    end = time.monotonic() + _NOTE_WAIT
+    start = time.monotonic()
+    end = start + _NOTE_WAIT
+    lock_end = start + _NOTE_LOCK_WAIT
     looks = 0
     while True:
         writing = os.path.exists(str(path) + ".lock")   # first, so that it holds for the values read next
@@ -409,7 +424,8 @@ def _by_script(path, note):
         if current is not None and current == _noted(note):
             return True
         looks += 1
-        if (looks > 1 and not writing) or time.monotonic() >= end:
+        deadline = lock_end if writing else end
+        if (looks > 1 and not writing) or time.monotonic() >= deadline:
             return False
         time.sleep(_NOTE_PAUSE)
 
@@ -433,6 +449,8 @@ def _changed(root, files, outer):
 
 
 def _report(event, root, outer, data):
+    if data.get("tool_name") in READ_ONLY_TOOLS:
+        return None
     path = _snapshot_path(root, data.get("tool_use_id"))
     files, run = _read_snapshot(path) if path else (None, None)
     names = _changed(root, files, outer) if files is not None else []

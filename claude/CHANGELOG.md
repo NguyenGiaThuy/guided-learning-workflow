@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5 (2026-12-29)
+
+- Antigravity: gate `force_continue` in `PostInvocation` to blocking alerts with a per-turn retry cap (`MAX_FORCE_CONTINUES = 2`), deduplicate repeated alerts within a turn, and store alerts as individual atomic files so parallel `PostToolUse` calls do not race.
+- Hooks: skip `PreToolUse`/`PostToolUse` snapshots for known read-only tools and extend the wait window gently while a `.lock` file is held so concurrent tool calls do not trigger false `files_changed` alerts.
+
 ## 0.5.4 (2026-12-24)
 
 - You choose the number of wrap-up questions in each phase: `/start-phase` asks, the plan holds it as `questionCount`, and `/approve-phase` checks it.

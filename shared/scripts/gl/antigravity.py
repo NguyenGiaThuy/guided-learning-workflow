@@ -10,12 +10,14 @@ import json
 import os
 import re
 import time
+import uuid
 from pathlib import Path
 
 from . import commands, hooks, project, rehearsal, render, store, texts
 from .project import LEARNING
 
 DAY = 24 * 3600
+MAX_FORCE_CONTINUES = 2
 _WRITE_TOOLS = ("write_file", "write_to_file")
 _EDIT_TOOLS = ("edit_file", "replace_file_content", "multi_replace_file_content")
 _USER_REQUEST = re.compile(r"^\s*<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>\s*$", re.S)
@@ -127,10 +129,21 @@ def _translate_tool(data, cwd):
 
 # --- pending alerts (PostToolUse -> PostInvocation / PreInvocation) -------------------------------
 
-def _alert_file(folder, conv_id):
+def _conv_key(conv_id):
     key = conv_id or "default"
-    digest = hashlib.sha256(key.encode("utf-8", "surrogatepass")).hexdigest()[:24]
-    return Path(folder) / (digest + ".json")
+    return hashlib.sha256(key.encode("utf-8", "surrogatepass")).hexdigest()[:24]
+
+
+def _conv_dir(folder, conv_id):
+    return Path(folder) / _conv_key(conv_id)
+
+
+def _state_file(folder, conv_id):
+    return _conv_dir(folder, conv_id) / "state.json"
+
+
+def _msg_hash(text):
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def _alert_dirs(data, cwd):
@@ -160,7 +173,20 @@ def _prune_old(folder):
         for name in os.listdir(folder):
             path = folder / name
             try:
-                if os.stat(path).st_mtime < limit:
+                if path.is_dir():
+                    for child in os.listdir(path):
+                        cpath = path / child
+                        try:
+                            if os.stat(cpath).st_mtime < limit:
+                                os.remove(cpath)
+                        except OSError:
+                            pass
+                    try:
+                        if not os.listdir(path):
+                            os.rmdir(path)
+                    except OSError:
+                        pass
+                elif os.stat(path).st_mtime < limit:
                     os.remove(path)
             except OSError:
                 pass
@@ -168,47 +194,104 @@ def _prune_old(folder):
         pass
 
 
-def _save_alert(data, cwd, owner_msg, ai_msg):
+def _read_turn_state(dirs, conv_id):
+    for folder in dirs:
+        path = _state_file(folder, conv_id)
+        if not path.is_file():
+            continue
+        try:
+            stored = store.read(path)
+        except Exception:
+            continue
+        continues = stored.get("continues")
+        continues = continues if isinstance(continues, int) and continues >= 0 else 0
+        seen = stored.get("seen")
+        seen = [s for s in seen if isinstance(s, str)] if isinstance(seen, list) else []
+        return continues, seen
+    return 0, []
+
+
+def _write_turn_state(dirs, conv_id, continues, seen):
+    if not dirs:
+        return
+    try:
+        store.write(_state_file(dirs[0], conv_id), {"continues": continues, "seen": seen})
+    except OSError:
+        pass
+
+
+def _reset_turn_state(data, cwd):
+    conv_id = _session(data)
+    for folder in _alert_dirs(data, cwd):
+        path = _state_file(folder, conv_id)
+        try:
+            if path.is_file():
+                os.remove(path)
+        except OSError:
+            pass
+
+
+def _save_alert(data, cwd, owner_msg, ai_msg, blocking=False):
     dirs = _alert_dirs(data, cwd)
     if not dirs:
         return
     conv_id = _session(data)
-    target = _alert_file(dirs[0], conv_id)
+    cdir = _conv_dir(dirs[0], conv_id)
+    filename = "alert-%020d-%s.json" % (time.time_ns(), uuid.uuid4().hex[:12])
+    target = cdir / filename
     try:
-        existing = store.read(target) if target.is_file() else {}
-    except Exception:
-        existing = {}
-    items = existing.get("alerts") if isinstance(existing.get("alerts"), list) else []
-    items.append({"owner": owner_msg, "ai": ai_msg})
-    try:
-        store.write(target, {"alerts": items})
+        store.write(target, {"owner": owner_msg, "ai": ai_msg, "blocking": bool(blocking)})
         _prune_old(dirs[0])
     except OSError:
         pass
 
 
-def _consume_alerts(data, cwd):
+def _consume_alerts(data, cwd, seen=None):
+    """Consume all pending alerts for this conversation, deduplicating by ai_msg hash.
+
+    Returns (steps, any_blocking, new_hashes).
+    """
     steps = []
+    any_blocking = False
+    known = set(seen or ())
+    batch_seen = set()
+    new_hashes = []
     conv_id = _session(data)
     for folder in _alert_dirs(data, cwd):
-        target = _alert_file(folder, conv_id)
-        if not target.is_file():
+        cdir = _conv_dir(folder, conv_id)
+        if not cdir.is_dir():
             continue
         try:
-            stored = store.read(target)
-        except Exception:
-            stored = {}
-        try:
-            os.remove(target)
+            names = sorted(n for n in os.listdir(cdir) if n.startswith("alert-") and n.endswith(".json"))
         except OSError:
-            pass
-        items = stored.get("alerts") if isinstance(stored.get("alerts"), list) else []
-        for item in items:
-            if isinstance(item, dict):
-                ai_msg = str(item.get("ai") or item.get("owner") or "")
-                owner_msg = str(item.get("owner") or "")
-                steps.append(_system_step(ai_msg, owner_msg))
-    return steps
+            continue
+        for name in names:
+            target = cdir / name
+            try:
+                item = store.read(target)
+            except Exception:
+                item = {}
+            try:
+                os.remove(target)
+            except OSError:
+                pass
+            if not isinstance(item, dict) or not item:
+                continue
+            ai_msg = str(item.get("ai") or item.get("owner") or "")
+            owner_msg = str(item.get("owner") or "")
+            is_blocking = bool(item.get("blocking"))
+            digest = _msg_hash(ai_msg)
+            if digest in known:
+                if digest in batch_seen and is_blocking:
+                    any_blocking = True
+                continue
+            known.add(digest)
+            batch_seen.add(digest)
+            new_hashes.append(digest)
+            if is_blocking:
+                any_blocking = True
+            steps.append(_system_step(ai_msg, owner_msg))
+    return steps, any_blocking, new_hashes
 
 
 # --- transcript reading for Stop ------------------------------------------------------------------
@@ -323,8 +406,10 @@ def _run_command(found, prompt, parsed, conv_id, cwd):
 def _pre_invocation(data, cwd):
     if not isinstance(data, dict):
         return {}
-    steps = _consume_alerts(data, cwd)
     inv_num = data.get("invocationNum", 0)
+    if inv_num == 0:
+        _reset_turn_state(data, cwd)
+    steps, _, _ = _consume_alerts(data, cwd)
     if inv_num == 0:
         prompt = _strip_user_request(data.get("lastUserInput"))
         parsed = commands.parse(prompt)
@@ -387,17 +472,26 @@ def _post_tool_use(data, cwd):
         ai_msg = (result.get("reason")
                   or (result.get("hookSpecificOutput") or {}).get("additionalContext")
                   or owner_msg)
-        _save_alert(data, cwd, owner_msg, ai_msg)
+        blocking = result.get("decision") == "block"
+        _save_alert(data, cwd, owner_msg, ai_msg, blocking=blocking)
     return {}
 
 
 def _post_invocation(data, cwd):
     if not isinstance(data, dict):
         return {}
-    steps = _consume_alerts(data, cwd)
-    if steps:
+    dirs = _alert_dirs(data, cwd)
+    conv_id = _session(data)
+    continues, seen = _read_turn_state(dirs, conv_id)
+    steps, any_blocking, new_hashes = _consume_alerts(data, cwd, seen=seen)
+    if not steps:
+        return {}
+    updated_seen = seen + new_hashes
+    if any_blocking and continues < MAX_FORCE_CONTINUES:
+        _write_turn_state(dirs, conv_id, continues + 1, updated_seen)
         return {"injectSteps": steps, "terminationBehavior": "force_continue"}
-    return {}
+    _write_turn_state(dirs, conv_id, continues, updated_seen)
+    return {"injectSteps": steps}
 
 
 def _stop(data, cwd):

@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -12,7 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from gl import antigravity, commands, project, state, store, texts, version  # noqa: E402
+from gl import antigravity, commands, log, project, state, store, texts, version  # noqa: E402
 
 WORKER = "class Worker {\n    // TODO(owner 1.1)\n    // TODO(owner 1.2)\n}\n"
 SETTINGS = {
@@ -245,6 +246,91 @@ class PostToolUseAndInvocationTests(Base):
         pre_inv = self.call("PreInvocation", lastUserInput="continue", invocationNum=0)
         self.assertIn("src/Worker.cs", pre_inv["injectSteps"][0]["systemMessage"]["systemMessage"])
         self.assertEqual(self.call("PostInvocation", invocationNum=1), {})
+
+    def test_non_blocking_post_tool_use_error_injects_without_force_continue(self):
+        self.make()
+        call = {"id": "cmd-err", "name": "run_command", "args": {"CommandLine": "echo hi"}}
+        err_result = {"systemMessage": "guided-learning error: lock timed out"}
+        with mock.patch.object(antigravity.hooks, "handle", return_value=err_result):
+            self.assertEqual(self.call("PostToolUse", toolCall=call), {})
+        post_inv = self.call("PostInvocation", invocationNum=1)
+        self.assertNotIn("terminationBehavior", post_inv)
+        self.assertEqual(len(post_inv["injectSteps"]), 1)
+        self.assertIn("lock timed out", post_inv["injectSteps"][0]["systemMessage"]["systemMessage"])
+
+    def test_repeated_blocking_alerts_hit_retry_cap_and_reset_on_new_turn(self):
+        self.make()
+        self.call("PreInvocation", lastUserInput="go", invocationNum=0)
+        for i in range(antigravity.MAX_FORCE_CONTINUES + 1):
+            call = {"id": "cmd-%d" % i, "name": "run_command", "args": {"CommandLine": "echo %d" % i}}
+            block_result = {
+                "systemMessage": "owner alert %d" % i,
+                "decision": "block",
+                "reason": "blocking violation %d" % i,
+            }
+            with mock.patch.object(antigravity.hooks, "handle", return_value=block_result):
+                self.call("PostToolUse", toolCall=call)
+            post_inv = self.call("PostInvocation", invocationNum=i + 1)
+            self.assertEqual(len(post_inv["injectSteps"]), 1)
+            if i < antigravity.MAX_FORCE_CONTINUES:
+                self.assertEqual(post_inv.get("terminationBehavior"), "force_continue")
+            else:
+                self.assertNotIn("terminationBehavior", post_inv)
+
+        # Next user turn resets the retry counter.
+        self.call("PreInvocation", lastUserInput="next turn", invocationNum=0)
+        call = {"id": "cmd-reset", "name": "run_command", "args": {"CommandLine": "echo reset"}}
+        block_result = {"systemMessage": "owner reset", "decision": "block", "reason": "blocking reset"}
+        with mock.patch.object(antigravity.hooks, "handle", return_value=block_result):
+            self.call("PostToolUse", toolCall=call)
+        post_inv = self.call("PostInvocation", invocationNum=1)
+        self.assertEqual(post_inv.get("terminationBehavior"), "force_continue")
+
+    def test_deduplicates_repeated_alerts_in_same_batch_and_turn(self):
+        self.make()
+        self.call("PreInvocation", lastUserInput="go", invocationNum=0)
+        block_result = {"systemMessage": "owner dup", "decision": "block", "reason": "duplicate alert"}
+        with mock.patch.object(antigravity.hooks, "handle", return_value=block_result):
+            self.call("PostToolUse", toolCall={"id": "d1", "name": "run_command", "args": {}})
+            self.call("PostToolUse", toolCall={"id": "d2", "name": "run_command", "args": {}})
+        first = self.call("PostInvocation", invocationNum=1)
+        self.assertEqual(len(first["injectSteps"]), 1)
+        self.assertEqual(first.get("terminationBehavior"), "force_continue")
+
+        # Same alert recurring in the same turn is suppressed.
+        with mock.patch.object(antigravity.hooks, "handle", return_value=block_result):
+            self.call("PostToolUse", toolCall={"id": "d3", "name": "run_command", "args": {}})
+        self.assertEqual(self.call("PostInvocation", invocationNum=2), {})
+
+    def test_read_only_tool_concurrent_with_learning_py_does_not_trigger_files_changed(self):
+        found = self.make()
+        read_call = {"id": "ro-1", "name": "read_file", "args": {"Path": str(self.root / "src" / "Worker.cs")}}
+        self.assertEqual(self.call("PreToolUse", toolCall=read_call), {})
+        # Concurrent learning.py write and even an external edit to a watched file.
+        log.add(found, 2, "note", text="concurrent note")
+        (self.root / "src" / "Worker.cs").write_bytes((WORKER + "// concurrent\n").encode("utf-8"))
+        self.assertEqual(self.call("PostToolUse", toolCall=read_call), {})
+        self.assertEqual(self.call("PostInvocation", invocationNum=1), {})
+
+    def test_concurrent_alert_saves_do_not_drop_alerts(self):
+        self.make()
+        data = {"cwd": str(self.root), "workspacePaths": [str(self.root)], "conversationId": "conv-race"}
+        threads = [
+            threading.Thread(
+                target=antigravity._save_alert,
+                args=(data, str(self.root), "owner-%d" % i, "ai-%d" % i, True),
+            )
+            for i in range(10)
+        ]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        steps, any_blocking, _ = antigravity._consume_alerts(data, str(self.root))
+        self.assertTrue(any_blocking)
+        self.assertEqual(len(steps), 10)
+        texts_seen = {s["systemMessage"]["systemMessage"] for s in steps}
+        self.assertEqual(texts_seen, {"ai-%d" % i for i in range(10)})
 
 
 class StopTests(Base):

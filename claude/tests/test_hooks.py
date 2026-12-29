@@ -799,6 +799,15 @@ class SnapshotTests(Base):
         self.denied(self.edit("src/Worker.cs", tid="b"))
         self.assertEqual(self.snapshots(), ["a.json"])
 
+    def test_read_only_tools_do_not_snapshot_or_report(self):
+        self.make()
+        for tool in ("Read", "Grep", "Glob", "read_file", "update_focus", "search_web"):
+            with self.subTest(tool=tool):
+                self.allowed(self.pre(tool, tid="ro-" + tool))
+                self.assertEqual(self.snapshots(), [])
+                self.append("src/Worker.cs")
+                self.assertIsNone(self.call("PostToolUse", tool_name=tool, tool_input={}, tool_use_id="ro-" + tool))
+
 
 class ErrorTests(Base):
     def breaks(self):
